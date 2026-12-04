@@ -36,6 +36,14 @@ const settingsSchema = new mongoose.Schema({
   },
   // Suggested-programs filter: exact days/week (2–4 in the current catalog). null/undefined = any.
   suggestedDaysPerWeek: { type: Number, min: 2, max: 4, default: null },
+  // Day-one setup (goal, training days, sport, weight). Only these answers; goal and
+  // weight live in their usual places (AboutYou / Goal / Weight).
+  onboarding: {
+    daysPerWeek: { type: Number, min: 1, max: 7 },
+    sport: { type: String, maxlength: 60 },
+    completedAt: { type: Date },
+    skippedAt: { type: Date }
+  },
   favoriteFoodIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Food' }],
   updatedAt: { type: Date, default: Date.now }
 });

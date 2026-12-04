@@ -4,13 +4,108 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#203227" />
-  <title>Fitness Coach</title>
+  <title>Fitness Coach: weight, nutrition, and training in one place</title>
+  <meta name="description" content="Track weight, food, and workouts in one private app. Targets that learn from your own logs, plus meet, game, and race tracking for athletes. Free, private by default." />
+  <link rel="canonical" href="https://fitness-coach-xamg.onrender.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Fitness Coach" />
+  <meta property="og:title" content="Fitness Coach: weight, nutrition, and training in one place" />
+  <meta property="og:description" content="Track weight, food, and workouts in one private app, with competition tracking for athletes." />
+  <meta property="og:url" content="https://fitness-coach-xamg.onrender.com/" />
+  <meta property="og:image" content="https://fitness-coach-xamg.onrender.com/img/social-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Fitness Coach dashboard with weight trend, calorie target, and next event countdown" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fitness Coach: weight, nutrition, and training in one place" />
+  <meta name="twitter:description" content="Track weight, food, and workouts in one private app, with competition tracking for athletes." />
+  <meta name="twitter:image" content="https://fitness-coach-xamg.onrender.com/img/social-preview.png" />
+  <meta name="twitter:image:alt" content="Fitness Coach dashboard with weight trend, calorie target, and next event countdown" />
+  <link rel="icon" type="image/png" href="img/icon-192.png" />
+  <link rel="apple-touch-icon" href="img/icon-192.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- ========== AUTH SCREEN ========== -->
-  <div id="auth-screen" class="auth-screen">
-    <div class="auth-card">
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+    <symbol id="i-diary" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M12 7c-1.2-1.6-3.6-2-5.2-.8C4.5 8 4.6 12 6.2 15.6 7.5 18.6 9.6 21 12 20c2.4 1 4.5-1.4 5.8-4.4C19.4 12 19.5 8 17.2 6.2 15.6 5 13.2 5.4 12 7Z"/><path d="M12 7c0-2 1-3.5 2.6-4"/></symbol>
+    <symbol id="i-nutrition" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9Z"/><path d="M15 2.6A9 9 0 0 1 21.4 9H15Z"/></symbol>
+    <symbol id="i-recipes" viewBox="0 0 24 24"><path d="M3 5.5c2.8-1.2 5.8-1.2 9 .8v14c-3.2-2-6.2-2-9-.8Z"/><path d="M21 5.5c-2.8-1.2-5.8-1.2-9 .8v14c3.2-2 6.2-2 9-.8Z"/></symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8 9.5a5 5 0 0 1 8 0"/><path d="m12 11 1.6-2.4"/></symbol>
+    <symbol id="i-body" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2"/><path d="M5 8.5h14M12 8.5v5.5M12 14l-3 7M12 14l3 7"/></symbol>
+    <symbol id="i-train" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></symbol>
+    <symbol id="i-workouts" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></symbol>
+    <symbol id="i-goals" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.8c1.9.7 3.1 2.5 3.5 5.2"/></symbol>
+    <symbol id="i-coach" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="m8.5 13 2.3 2.3 4.7-4.8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H10l-4.5 4v-4H4Z"/></symbol>
+    <symbol id="i-caret" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  </defs>
+</svg>
+  <!-- ========== BOOT / WAKE-UP (static, shows before any API call) ========== -->
+  <div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
+    <div class="boot-card">
+      <span class="logo boot-logo" aria-hidden="true">FC</span>
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <p class="boot-title" id="boot-title">Loading Fitness Coach…</p>
+      <p class="boot-sub" id="boot-sub" hidden>The free server sleeps when nobody is using it. It usually wakes in 30–60 seconds.</p>
+      <button type="button" class="btn btn-ghost-outline btn-sm" id="boot-demo" hidden>Look around the demo while you wait</button>
+    </div>
+  </div>
+
+  <!-- ========== AUTH SCREEN (landing + log in / sign up) ========== -->
+  <div id="auth-screen" class="auth-screen" style="display:none">
+    <div class="landing" id="landing">
+      <header class="landing-top">
+        <div class="brand"><span class="logo" aria-hidden="true">FC</span><span class="landing-name">Fitness Coach</span></div>
+        <button type="button" class="btn btn-ghost-outline btn-sm" data-auth-open="login-form">Log in</button>
+      </header>
+      <section class="landing-hero" aria-labelledby="landing-title">
+        <h1 id="landing-title">Weight, nutrition, and training in one place.</h1>
+        <p class="landing-pitch">For people who want their weigh-ins, food, and workouts in one app, including athletes training for meets, games, races, and matches.</p>
+        <div class="landing-cta">
+          <button type="button" class="btn btn-primary" data-auth-open="register-form">Sign up free</button>
+          <button type="button" class="btn btn-secondary" data-auth-open="login-form">Log in</button>
+        </div>
+        <button type="button" class="btn btn-ghost-outline landing-demo-btn" id="landing-demo">Try the demo, no account needed</button>
+        <p class="landing-note">The demo runs on sample data in your browser. Nothing you do in it is saved.</p>
+      </section>
+      <section class="landing-features" aria-label="What it does">
+        <figure class="feature">
+          <img src="img/landing-dashboard.webp" width="780" height="1240" loading="lazy" alt="Dashboard with latest weight, 14-day trend, a daily calorie and protein target, and today's intake bars" />
+          <figcaption><h2>Targets that learn from you</h2><p>Log weight and food for a week and your calorie and macro targets come from your own trend, not a generic formula.</p></figcaption>
+        </figure>
+        <figure class="feature">
+          <img src="img/landing-training.webp" width="780" height="1240" loading="lazy" alt="Workout log with sets, reps, and weights, plus a training-day streak" />
+          <figcaption><h2>Training and streaks that fit your week</h2><p>Log lifts, practices, and sport sessions. Planned rest days never break your streak.</p></figcaption>
+        </figure>
+        <figure class="feature">
+          <img src="img/landing-events.webp" width="780" height="1240" loading="lazy" alt="Diary calendar with a meet marked, a next-event countdown, and a readiness check-in" />
+          <figcaption><h2>Built for competition</h2><p>Put meets, games, and races on the calendar, log results, and see how your lead-in week compared.</p></figcaption>
+        </figure>
+      </section>
+      <section class="landing-privacy" aria-labelledby="landing-privacy-title">
+        <h2 id="landing-privacy-title"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg> Private by default</h2>
+        <ul>
+          <li>Your profile is hidden until you choose to be findable.</li>
+          <li>Your email and date of birth are never shown to anyone, including people you share with.</li>
+          <li>Sharing is read-only, chosen per category, and you can revoke it anytime.</li>
+          <li>Members under 18 never get calorie-deficit advice.</li>
+        </ul>
+        <p class="landing-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>
+      </section>
+    </div>
+
+    <div class="auth-card" id="auth-card">
+      <button type="button" class="link-btn auth-back" id="auth-back"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-back"/></svg> Back</button>
       <h1>Fitness Coach</h1>
       <p class="auth-sub">Weight · Nutrition · Training</p>
 
@@ -118,7 +213,7 @@
   <!-- ========== MAIN APP ========== -->
   <div id="app" class="app" style="display:none">
     <header class="topbar">
-      <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-label="Menu">☰</button>
+      <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="main-nav"><svg class="ico ico-menu" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><svg class="ico ico-close" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
       <div class="brand">
         <span class="logo" id="header-avatar">FC</span>
         <div>
@@ -127,30 +222,63 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" id="btn-notif" class="btn btn-ghost notif-btn" aria-label="Comments" title="Comments">💬<span class="notif-count" id="notif-count" hidden></span></button>
+        <button type="button" id="btn-notif" class="btn btn-ghost notif-btn" aria-label="Comments" title="Comments"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-comment"/></svg><span class="notif-count" id="notif-count" hidden></span></button>
         <button id="btn-logout" class="btn btn-ghost">Log out</button>
       </div>
     </header>
 
-    <nav class="nav" id="main-nav">
-      <button data-panel="dashboard" class="active"><span class="nav-ico">▦</span>Dashboard</button>
-      <button data-panel="calendar"><span class="nav-ico">▣</span>Diary</button>
-      <button data-panel="food"><span class="nav-ico">●</span>Food</button>
-      <button data-panel="nutrition"><span class="nav-ico">◉</span>Nutrition</button>
-      <button data-panel="recipes"><span class="nav-ico">☰</span>Recipes</button>
-      <button data-panel="workouts"><span class="nav-ico">✓</span>Workouts</button>
-      <button data-panel="weight"><span class="nav-ico">↗</span>Weight</button>
-      <button data-panel="body"><span class="nav-ico">○</span>Body</button>
-      <button data-panel="goals"><span class="nav-ico">◎</span>Goals</button>
-      <button data-panel="people"><span class="nav-ico">☺</span>People<span class="nav-badge" id="people-badge" hidden></span></button>
-      <button data-panel="settings"><span class="nav-ico">⚙</span>Settings</button>
+    <nav class="nav" id="main-nav" aria-label="Main">
+      <button type="button" data-panel="dashboard" data-group="home" class="active" aria-current="page"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span class="nav-label">Dashboard</span></button>
+      <div class="nav-group" data-group="log">
+        <button type="button" class="nav-group-toggle" id="ng-log" aria-expanded="false" aria-controls="ng-log-items"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-log"/></svg><span class="nav-label">Log</span><svg class="nav-caret" aria-hidden="true" focusable="false"><use href="#i-caret"/></svg></button>
+        <div class="nav-group-items" id="ng-log-items" role="group" aria-labelledby="ng-log">
+        <button type="button" data-panel="calendar" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-diary"/></svg><span class="nav-label">Diary</span></button>
+        <button type="button" data-panel="food" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-food"/></svg><span class="nav-label">Food</span></button>
+        <button type="button" data-panel="nutrition" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-nutrition"/></svg><span class="nav-label">Nutrition</span></button>
+        <button type="button" data-panel="recipes" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-recipes"/></svg><span class="nav-label">Recipes</span></button>
+        <button type="button" data-panel="weight" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-weight"/></svg><span class="nav-label">Weight</span></button>
+        <button type="button" data-panel="body" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-body"/></svg><span class="nav-label">Body</span></button>
+        </div>
+      </div>
+      <div class="nav-group" data-group="train">
+        <button type="button" class="nav-group-toggle" id="ng-train" aria-expanded="false" aria-controls="ng-train-items"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-train"/></svg><span class="nav-label">Train</span><svg class="nav-caret" aria-hidden="true" focusable="false"><use href="#i-caret"/></svg></button>
+        <div class="nav-group-items" id="ng-train-items" role="group" aria-labelledby="ng-train">
+        <button type="button" data-panel="workouts" data-group="train"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-workouts"/></svg><span class="nav-label">Workouts</span></button>
+        <button type="button" data-panel="goals" data-group="train"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-goals"/></svg><span class="nav-label">Goals &amp; events</span></button>
+        </div>
+      </div>
+      <div class="nav-group" data-group="people">
+        <button type="button" class="nav-group-toggle" id="ng-people" aria-expanded="false" aria-controls="ng-people-items"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span class="nav-label">People</span><svg class="nav-caret" aria-hidden="true" focusable="false"><use href="#i-caret"/></svg></button>
+        <div class="nav-group-items" id="ng-people-items" role="group" aria-labelledby="ng-people">
+        <button type="button" data-panel="people" data-group="people"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span class="nav-label">People</span><span class="nav-badge" id="people-badge" hidden></span></button>
+        <button type="button" data-panel="coach" hidden data-group="people"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-coach"/></svg><span class="nav-label">Coach</span></button>
+        </div>
+      </div>
+      <button type="button" data-panel="settings" data-group="settings"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span class="nav-label">Settings</span></button>
     </nav>
+
+    <!-- Phone: bottom tab bar (groups) + a row of sections for the open group. -->
+    <nav class="tab-bar" id="tab-bar" aria-label="Sections">
+      <button type="button" data-tab="home" class="active" aria-current="page"><svg class="tab-ico" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Home</span></button>
+      <button type="button" data-tab="log"><svg class="tab-ico" aria-hidden="true" focusable="false"><use href="#i-log"/></svg><span>Log</span></button>
+      <button type="button" data-tab="train"><svg class="tab-ico" aria-hidden="true" focusable="false"><use href="#i-train"/></svg><span>Train</span></button>
+      <button type="button" data-tab="people"><svg class="tab-ico" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span>People</span><span class="tab-badge" id="tab-people-badge" hidden></span></button>
+      <button type="button" data-tab="settings"><svg class="tab-ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="sub-nav" id="sub-nav" role="navigation" aria-label="In this section" hidden></div>
+    <div class="demo-banner" id="demo-banner" hidden role="status"><span><strong>Demo mode.</strong> Sample data in your browser. Nothing is saved.</span><span class="demo-actions"><button type="button" class="btn btn-primary btn-sm" data-demo-signup>Sign up</button><button type="button" class="btn btn-ghost-outline btn-sm" data-demo-exit>Exit demo</button></span></div>
+    <div class="wake-banner" id="wake-banner" hidden role="status" aria-live="polite"><span class="boot-spinner sm" aria-hidden="true"></span><span id="wake-banner-text">Waking up the server…</span></div>
 
     <main class="content">
       <!-- DASHBOARD -->
       <section id="dashboard" class="panel active">
         <div id="about-you-home" hidden></div>
         <div id="teen-support" hidden></div>
+        <div class="card starter-card" id="starter-card" hidden>
+          <div class="flex-between"><h2 style="margin:0">Your starter plan</h2><button type="button" class="link-btn" id="starter-hide">Hide</button></div>
+          <p class="hint card-intro" id="starter-intro">Based on your setup. It updates as you log.</p>
+          <div id="starter-body"></div>
+        </div>
         <div class="card">
           <h2>Overview</h2>
           <div class="period-tabs" id="avg-period-tabs">
@@ -215,6 +343,7 @@
           </div>
         </div>
 
+
         <div class="card">
           <h2>Today’s Intake</h2>
           <div id="today-intake" class="macro-progress"></div>
@@ -223,7 +352,7 @@
         <div class="card">
           <h2>Recommended Daily Targets</h2>
           <div id="recommendation">
-            <div class="empty">Log some weight and food/calories to get recommendations.</div>
+            <div class="empty">Loading your targets…</div>
           </div>
         </div>
       </section>
@@ -871,6 +1000,15 @@
           <button class="btn btn-primary btn-block" id="btn-save-goal">Save Goal</button>
         </div>
 
+        <div class="card" id="goals-events-card">
+          <h2>Competitions &amp; events</h2>
+          <p class="hint card-intro">Meets, games, races, and matches live on your Diary calendar. Your next one also shows on Home with a countdown.</p>
+          <div class="card-actions">
+            <button type="button" class="btn btn-primary" id="goals-add-event">Add event</button>
+            <button type="button" class="btn btn-ghost-outline" data-open-panel="calendar">Open Diary</button>
+          </div>
+        </div>
+
         <div class="card" id="training-goal-card">
           <h2>Training goal</h2>
           <p class="hint card-intro" id="training-goal-intro">Choose one to change suggested rep ranges, sets, and rest in workout suggestions and routine views. Leave it unset to keep the current defaults (about 8–12 reps, 3 sets, 90 sec rest).</p>
@@ -918,6 +1056,15 @@
           <div class="seg-tabs" id="shared-tabs" role="tablist"></div>
           <div id="shared-body"></div>
         </div>
+      </section>
+
+      <!-- COACH (read-only view of everyone who shares with you) -->
+      <section id="coach" class="panel">
+        <div class="card">
+          <div class="flex-between"><h2 style="margin:0">Coach view</h2><span class="hint" id="coach-count"></span></div>
+          <p class="hint card-intro">Everyone who shares with you, read-only. Each card shows only what that person shares and lets others see. Tap a name for the full shared view.</p>
+        </div>
+        <div id="coach-list" class="coach-list" aria-live="polite"></div>
       </section>
 
       <section id="settings" class="panel">
@@ -1237,6 +1384,7 @@
     </div>
     <div id="diary-wo-sheet" class="sheet-backdrop" hidden></div>
     <div id="event-sheet" class="sheet-backdrop" hidden></div>
+    <div id="onboarding-sheet" class="sheet-backdrop onboarding-backdrop" hidden></div>
 
   </div>
 
@@ -1269,6 +1417,8 @@
   <script src="lib/activities.js"></script>
   <script src="lib/aboutYou.js"></script>
   <script src="lib/servings.js"></script>
+  <script src="wake.js"></script>
+  <script src="demo.js"></script>
   <script src="app.js"></script>
   <script src="aboutYouUi.js"></script>
   <script src="social.js"></script>
@@ -1277,5 +1427,9 @@
   <script src="events.js"></script>
   <script src="native.js"></script>
   <script src="health.js"></script>
+  <script src="nav.js"></script>
+  <script src="landing.js"></script>
+  <script src="onboarding.js"></script>
+  <script src="coach.js"></script>
 </body>
 </html>

@@ -165,6 +165,19 @@ router.post('/logout', (req, res) => {
 });
 
 // GET /api/auth/me
+// GET /api/auth/status – like /me, but a signed-out visitor gets 200 { user: null } instead of a 401,
+// so the first page load (landing page) has no failed requests.
+router.get('/status', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    if (!req.session || !req.session.userId) return res.json({ user: null });
+    const user = await loadSelf(req.session.userId);
+    res.json({ user: user ? selfView(user, localToday(req)) : null });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load user' });
+  }
+});
+
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const user = await loadSelf(req.session.userId);

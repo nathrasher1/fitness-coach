@@ -2,6 +2,10 @@ const express = require('express');
 const Weight = require('../models/Weight');
 const FoodLog = require('../models/FoodLog');
 const FlexDay = require('../models/FlexDay');
+const Settings = require('../models/Settings');
+const Goal = require('../models/Goal');
+const AboutYou = require('../models/AboutYou');
+const O = require('../services/onboarding');
 const { requireAuth } = require('../middleware/auth');
 const { computeCalorieRecommendation } = require('../services/recommendations');
 
@@ -50,7 +54,30 @@ router.get('/', async (req, res) => {
       todayTotals.flexEstimate = { kcal: flexToday.estimateKcal, low: flexToday.estimateLow, high: flexToday.estimateHigh, confidence: flexToday.confidence, label: flexToday.label, meals: (flexToday.meals || []).map((m) => ({ meal: m.meal, kcal: m.estimateKcal })) };
     }
 
+    // Starter recommendations until targets are based on the user's own logs.
+    let starter = null;
+    if (!recommendation || recommendation.basis !== 'logs') {
+      const [st, goal, about] = await Promise.all([
+        Settings.findOne({ user: req.session.userId }).select('onboarding restDaysPerWeek').lean(),
+        Goal.findOne({ user: req.session.userId }).select('type').lean(),
+        AboutYou.findOne({ user: req.session.userId }).select('goal').lean()
+      ]);
+      const ob = (st && st.onboarding) || {};
+      if (ob.completedAt || absoluteLatest || goal) {
+        starter = O.starterPlan({
+          group: recommendation && recommendation.group,
+          goalType: (recommendation && recommendation.ready && recommendation.goalType) || (goal && goal.type) || 'maintain',
+          goalKey: about && about.goal,
+          daysPerWeek: ob.daysPerWeek || (st && st.restDaysPerWeek != null ? 7 - st.restDaysPerWeek : null),
+          sport: ob.sport || '',
+          weightLbs: absoluteLatest ? absoluteLatest.weight : null,
+          hasCalorieTarget: !!(recommendation && recommendation.ready)
+        });
+      }
+    }
+
     res.json({
+      starter,
       periodDays: days,
       latestWeight: absoluteLatest,
       periodAvg: avg,

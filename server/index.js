@@ -30,6 +30,23 @@ app.set('trust proxy', 1);
 // CORS: only the app's own origin (+ ALLOWED_ORIGINS, + localhost outside production).
 app.use(createCors());
 app.use(express.json({ limit: '8mb' }));
+
+// ---------- Static frontend (before sessions, so the shell loads without the database) ----------
+// HTML and the service worker are revalidated on every load; other files use the default ETag flow.
+const CLIENT_DIR = path.join(__dirname, '../client');
+app.use(express.static(CLIENT_DIR, {
+  setHeaders(res, filePath) {
+    if (/\.html$|[\\/]sw\.js$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
+
+// ---------- Cold start ----------
+// The free Render instance sleeps when idle. The server starts listening right away and
+// answers API calls with 503 + code "waking" until MongoDB is connected, so the client can
+// show "Waking up the server…" and retry instead of hanging.
+const W = require('./middleware/waking');
+app.get('/api/ping', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ok: true, ready: W.dbReady() }); });
+app.use('/api', W.wakingGate);
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
@@ -76,17 +93,24 @@ app.use('/api/flex-days', require('./routes/flexDays'));
 app.use('/api/sport-sessions', require('./routes/sportSessions'));
 app.use('/api/events', require('./routes/events'));
 app.use('/api/readiness', require('./routes/readiness'));
+app.use('/api/onboarding', require('./routes/onboarding'));
+app.use('/api/coach', require('./routes/coach'));
 
-// ---------- Static frontend ----------
-app.use(express.static(path.join(__dirname, '../client')));
+// Unknown API paths are JSON 404s, not the HTML shell.
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // SPA fallback
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../client/index.html'));
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(CLIENT_DIR, 'index.html'));
 });
 
 // ---------- Start ----------
 async function start() {
+  // Listen first: the static shell and /api/ping work while the database connects.
+  app.listen(PORT, () => {
+    console.log(`Fitness Coach running at http://localhost:${PORT}`);
+  });
   try {
     await mongoose.connect(MONGODB_URI);
     console.log('Connected to MongoDB');
@@ -98,10 +122,6 @@ async function start() {
     require('./services/exerciseCatalog').ensureBuiltInExercises()
       .then((r) => console.log(`Built-in exercises: ${r.added} added (${r.total} in catalog)`))
       .catch((e) => console.error('Built-in exercise sync failed:', e.message));
-
-    app.listen(PORT, () => {
-      console.log(`Fitness Coach running at http://localhost:${PORT}`);
-    });
   } catch (err) {
     console.error('Failed to start server:', err);
     process.exit(1);

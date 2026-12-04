@@ -170,7 +170,9 @@
   function renderHomeCard() {
     const el = document.getElementById('about-you-home');
     if (!el) return;
-    if (!loaded || !state.showHomeCard) { el.innerHTML = ''; el.hidden = true; return; }
+    // Day-one setup already asked for the goal; the longer About-you card waits for the next visit.
+    const setupThisVisit = window.Onboarding && window.Onboarding.shownThisVisit;
+    if (!loaded || !state.showHomeCard || setupThisVisit) { el.innerHTML = ''; el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = `<div class="card ay-home">
       <button type="button" class="ay-x" data-ay-dismiss aria-label="Dismiss">✕</button>
