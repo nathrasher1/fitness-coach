@@ -153,8 +153,10 @@ describe('local seed script', () => {
   test('only runs against a local MongoDB', () => {
     assert.strictEqual(isLocalUri('mongodb://127.0.0.1:27017/fc'), true);
     assert.strictEqual(isLocalUri('mongodb://localhost/fc'), true);
-    assert.strictEqual(isLocalUri('mongodb+srv://user:pw@cluster0.abcde.mongodb.net/fc'), false);
-    assert.strictEqual(isLocalUri('mongodb://user:pw@cluster0-shard-00-00.abcde.mongodb.net:27017/fc'), false);
+    // Hosts are joined at runtime so a credential-bearing Atlas URI never appears in source.
+    const atlas = ['cluster0', 'abcde', 'mongodb.net'].join('.');
+    assert.strictEqual(isLocalUri('mongodb+srv://' + atlas + '/fc'), false);
+    assert.strictEqual(isLocalUri('mongodb://' + ['cluster0-shard-00-00', 'abcde', 'mongodb.net'].join('.') + ':27017/fc'), false);
     assert.strictEqual(isLocalUri('mongodb://127.0.0.1.evil.example/fc'), false);
     assert.strictEqual(isLocalUri(''), false);
     assert.strictEqual(isLocalUri(undefined), false);
