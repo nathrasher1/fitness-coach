@@ -11,7 +11,11 @@ function localDateHeaders() {
 }
 
 async function api(path, options = {}) {
-  const res = await fetch(`/api${path}`, {
+  // Guest/demo mode answers from sample data in the browser and never calls the server.
+  if (window.Demo && window.Demo.active) return window.Demo.handle(path, options);
+  // Wake.fetch retries while the free server wakes up and shows "Waking up the server…".
+  const doFetch = window.Wake ? window.Wake.fetch : fetch;
+  const res = await doFetch(`/api${path}`, {
     credentials: 'include',
     ...options,
     headers: { 'Content-Type': 'application/json', ...localDateHeaders(), ...(options.headers || {}) }
@@ -70,22 +74,38 @@ async function enterApp(user, opts = {}) {
   renderAll();
   restoreWorkoutDraft();
   if (window.Account) { window.Account.loadStreak(); window.Account.applyLimits(); }
-  if (window.AboutYouUI) window.AboutYouUI.init({ justRegistered: !!opts.justRegistered });
+  // Day-one setup replaces the "About you" pop-up for new accounts (About you stays in Settings).
+  const setup = window.Onboarding ? await window.Onboarding.maybeStart({ justRegistered: !!opts.justRegistered }) : false;
+  if (window.AboutYouUI) window.AboutYouUI.init({ justRegistered: !!opts.justRegistered && !setup });
+  if (window.Coach) await window.Coach.load(); // shows "Coach" in People when someone shares with you
+  if (window.FCNav) window.FCNav.afterEnter();
 }
 
 async function checkAuth() {
   let data;
-  try { data = await api('/auth/me'); } catch { return showAuth(); }
+  try { data = await api('/auth/status'); } catch { data = null; }
+  if (window.Demo && window.Demo.active) return; // the visitor opened the demo while the server woke up
+  if (!data || !data.user) return showAuth();
   await enterApp(data.user);
 }
 
+function hideBoot() {
+  const b = document.getElementById('boot-screen');
+  if (b) b.hidden = true;
+}
+
 function showAuth() {
+  hideBoot();
   document.getElementById('auth-screen').style.display = 'flex';
+  if (location.pathname !== '/reset') document.getElementById('auth-screen').classList.remove('auth-open');
   document.getElementById('app').style.display = 'none';
   const dt = document.getElementById('draft-toast'); if (dt) dt.hidden = true;
+  // "Sign up" from the demo banner lands here with #signup.
+  if (location.hash === '#signup' && window.Landing) { history.replaceState(null, '', '/'); window.Landing.openAuth('register-form'); }
 }
 
 function showApp() {
+  hideBoot();
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   document.getElementById('header-user').textContent = currentUser.displayName || currentUser.username;
@@ -152,6 +172,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
 });
 
 document.getElementById('btn-logout').addEventListener('click', async () => {
+  if (window.Demo && window.Demo.active) return window.Demo.exit();
   flushDraft();
   await api('/auth/logout', { method: 'POST' });
   draftReady = false; draftCheckedFor = null; draftHasSaved = false;
@@ -165,10 +186,11 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
 
 // ========== Navigation ==========
 document.getElementById('main-nav').addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
+  const btn = e.target.closest('button[data-panel]');
   if (!btn) return;
-  document.querySelectorAll('#main-nav button').forEach((b) => b.classList.remove('active'));
+  document.querySelectorAll('#main-nav button[data-panel]').forEach((b) => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
   btn.classList.add('active');
+  btn.setAttribute('aria-current', 'page');
   document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
   document.getElementById(btn.dataset.panel).classList.add('active');
 
@@ -205,12 +227,18 @@ document.getElementById('main-nav').addEventListener('click', (e) => {
 document.getElementById('nav-toggle').addEventListener('click', () => {
   const nav = document.getElementById('main-nav');
   const open = nav.classList.toggle('open');
-  document.getElementById('nav-toggle').textContent = open ? '×' : '☰';
+  const t = document.getElementById('nav-toggle');
+  t.classList.toggle('is-open', open);
+  t.setAttribute('aria-expanded', String(open));
+  t.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
 });
 document.getElementById('main-nav').addEventListener('click', (e) => {
-  if (e.target.closest('button')) {
+  if (e.target.closest('button[data-panel]')) {
     document.getElementById('main-nav').classList.remove('open');
-    document.getElementById('nav-toggle').textContent = '☰';
+    const t = document.getElementById('nav-toggle');
+    t.classList.remove('is-open');
+    t.setAttribute('aria-expanded', 'false');
+    t.setAttribute('aria-label', 'Menu');
   }
 });
 document.getElementById('avg-period-tabs').addEventListener('click', (e) => {
@@ -717,7 +745,8 @@ async function loadDashboard() {
         : 'No weight entries in this period yet.';
 
     renderTodayIntake(data.todayTotals, data.recommendation);
-    renderRecommendation(data.recommendation);
+    renderRecommendation(data.recommendation, data.starter);
+    renderStarter(data.starter);
   } catch (err) {
     console.error(err);
   }
@@ -779,10 +808,38 @@ function targetBasisNote(t, opts = {}) {
     </div>`;
 }
 
-function renderRecommendation(rec) {
+// Starter plan from day-one setup, shown until targets are based on the user's own logs.
+function starterKey() { return 'fc-starter-hidden:' + (currentUser ? currentUser.username : ''); }
+function renderStarter(starter) {
+  const card = document.getElementById('starter-card');
+  if (!card) return;
+  if (!starter || localStorage.getItem(starterKey()) === '1') { card.hidden = true; return; }
+  card.hidden = false;
+  document.getElementById('starter-intro').textContent = starter.factsOnly
+    ? 'Based on your setup. Facts and habits for training and growing, no calorie targets.'
+    : 'Based on your setup. It updates to numbers based on you after a week of logs.';
+  document.getElementById('starter-body').innerHTML = `
+    <ul class="starter-list">${starter.items.map((i) => `<li class="starter-item starter-${esc(i.key)}"><strong>${esc(i.title)}</strong><span>${esc(i.text)}</span></li>`).join('')}</ul>
+    <h3 class="section-label">This week</h3>
+    <ol class="starter-steps">${starter.nextSteps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
+}
+document.getElementById('starter-hide').addEventListener('click', () => {
+  localStorage.setItem(starterKey(), '1');
+  document.getElementById('starter-card').hidden = true;
+});
+
+function renderRecommendation(rec, starter) {
   const box = document.getElementById('recommendation');
   if (!rec || !rec.ready) {
-    box.innerHTML = `<div class="empty">${esc(rec?.reason || 'Not enough data yet.')}</div>`;
+    const why = rec?.reason || 'Not enough data yet.';
+    if (starter) {
+      const teen = starter.factsOnly;
+      box.innerHTML = `<div class="starter-rec">
+        <p><strong>${teen ? 'Fuel for growth and training.' : 'Your starter plan is above.'}</strong> ${teen ? 'The app shows habits and facts for members under 18, never a calorie deficit.' : 'A daily calorie target appears here once there is enough to estimate from.'}</p>
+        <p class="hint">${esc(why)}</p></div>`;
+    } else {
+      box.innerHTML = `<div class="empty">${esc(why)}</div>`;
+    }
     return;
   }
 
@@ -3485,6 +3542,7 @@ function flushDraft(keepalive = false) {
   if (!draftPending) return;
   const body = JSON.stringify(draftPending);
   draftPending = null;
+  if (window.Demo && window.Demo.active) return; // demo: never touches the server
   fetch('/api/workouts/draft', { method: 'PUT', credentials: 'include', keepalive: keepalive && body.length < 60000, headers: { 'Content-Type': 'application/json' }, body }).catch(() => {});
 }
 
@@ -3493,6 +3551,7 @@ function clearWorkoutDraft() {
   if (k) localStorage.removeItem(k);
   clearTimeout(draftSyncTimer); draftSyncTimer = null; draftPending = null;
   draftHasSaved = false;
+  if (window.Demo && window.Demo.active) return;
   fetch(`/api/workouts/draft?at=${encodeURIComponent(new Date().toISOString())}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
 }
 
@@ -4733,7 +4792,13 @@ function renderAll() {
   loadGoal();
 }
 
-if (location.pathname === '/reset') showAuth(); else checkAuth();
+// Start after every script has run (nav, landing, onboarding, coach hook into enterApp).
+function bootApp() {
+  if (location.pathname === '/reset') return showAuth();
+  if (window.Demo && window.Demo.resumeRequested()) return window.Demo.start();
+  checkAuth();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp); else bootApp();
 
 // Keep the sticky workout bar tucked right under the (mobile-sticky) top bar.
 function syncTopbarHeight() {

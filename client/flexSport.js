@@ -321,6 +321,7 @@
   window.FlexSport = { loadFlex, loadSport, loadFlexSettings, openFlexSheet, removeFlexMeal, loadFlexSummary };
   // Initial load after app enters
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => { loadFlexSummary(); loadSport(); }, 800);
+    // Only once someone is signed in (or in the demo); the landing page makes no API calls.
+    setTimeout(() => { if (typeof currentUser !== 'undefined' && currentUser) { loadFlexSummary(); loadSport(); } }, 800);
   });
 })();

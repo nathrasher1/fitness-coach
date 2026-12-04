@@ -9,6 +9,8 @@
   // ---------- auth screen views ----------
   const AUTH_VIEWS = ['login-form', 'register-form', 'forgot-form', 'reset-form', 'under13-panel'];
   function authView(id) {
+    // The log in / sign up card sits behind the landing page until one of these views is opened.
+    $('auth-screen').classList.add('auth-open');
     AUTH_VIEWS.forEach((v) => { const el = $(v); el.hidden = v !== id; el.style.display = v === id ? 'block' : 'none'; });
     document.querySelector('.auth-tabs').hidden = !(id === 'login-form' || id === 'register-form');
     $('tab-login').classList.toggle('active', id === 'login-form');
