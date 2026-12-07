@@ -12,7 +12,7 @@
   const subNav = document.getElementById('sub-nav');
   if (!nav || !tabBar || !subNav) return;
 
-  const ALIASES = { home: 'dashboard', diary: 'calendar', events: 'goals', log: 'calendar', train: 'workouts', me: 'settings' };
+  const ALIASES = { home: 'dashboard', diary: 'calendar', events: 'goals', log: 'calendar', train: 'workouts', me: 'settings', weight: 'body' };
   const SLUGS = { dashboard: 'home', calendar: 'diary' };
   const DEFAULT_IN_GROUP = { home: 'dashboard', log: 'calendar', train: 'workouts', people: 'people', settings: 'settings' };
   const lastInGroup = {};

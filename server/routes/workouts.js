@@ -245,6 +245,19 @@ async function exerciseLookup(names, userId) {
   return map;
 }
 
+/**
+ * Rep range for one plan exercise. With a training goal (defaults.focus), most exercises use
+ * the goal range from client/lib/progression.js (GOAL_REP_RANGES); Olympic lifts, jumps,
+ * conditioning, core, and carries keep their own range. Saved routines pass explicit numbers.
+ */
+function goalReps(doc, defaults) {
+  if (!defaults.focus) return { repMin: defaults.low, repMax: defaults.high };
+  const r = P.rangeFor({ focus: defaults.focus, exercise: doc || null });
+  const out = { repMin: r.low, repMax: r.high };
+  if (r.exception) out.repNote = r.exceptionWhy;
+  return out;
+}
+
 function detailFor(name, doc, defaults) {
   const isLower = P.isLowerBody(doc || { name });
   const compound = !doc || doc.category !== 'isolation';
@@ -252,14 +265,14 @@ function detailFor(name, doc, defaults) {
     name,
     exerciseId: doc ? doc._id : null,
     pattern: doc?.pattern || '',
+    category: doc?.category || '',
     primaryMuscles: doc?.primaryMuscles || [],
     secondaryMuscles: doc?.secondaryMuscles || [],
     imageUrl: doc?.imageUrl || '',
     equipment: doc?.equipment || [],
     isLower,
     targetSets: compound ? defaults.sets : Math.max(2, defaults.sets - 1),
-    repMin: defaults.low,
-    repMax: defaults.high
+    ...goalReps(doc, defaults)
   };
 }
 
@@ -275,7 +288,7 @@ router.get('/programs', async (req, res) => {
   try {
     const focusName = P.goalFromSettings(settings) || (settings?.trainingFocus || [])[0];
     const range = P.rangeFor({ focus: focusName });
-    const defaults = { sets: range.focus === 'strength' || range.focus === 'power' ? 4 : 3, low: range.low, high: range.high };
+    const defaults = { sets: range.focus === 'strength' || range.focus === 'power' ? 4 : 3, low: range.low, high: range.high, focus: range.goal ? range.focus : null };
     const orders = settings?.programOrders || null;
     const customNames = orders ? [...orders.values()].flat() : [];
     const lookup = await exerciseLookup([...chosen.flatMap((p) => p.days.flatMap((d) => d.exercises)), ...customNames], req.session.userId);
@@ -312,7 +325,7 @@ function findCatalogProgram(id) {
 async function programDetailsPayload(prog, userId, settings) {
   const focusName = P.goalFromSettings(settings) || (settings?.trainingFocus || [])[0];
   const range = P.rangeFor({ focus: focusName });
-  const defaults = { sets: range.focus === 'strength' || range.focus === 'power' ? 4 : 3, low: range.low, high: range.high };
+  const defaults = { sets: range.focus === 'strength' || range.focus === 'power' ? 4 : 3, low: range.low, high: range.high, focus: range.goal ? range.focus : null };
   const orders = settings?.programOrders || null;
   const customNames = orders ? [...orders.values()].flat() : [];
   const lookup = await exerciseLookup(
@@ -604,6 +617,12 @@ router.get('/suggest-load', async (req, res) => {
         ? Exercise.findById(exerciseId).select(MUSCLE_FIELDS).lean()
         : Promise.resolve(null)
     ]);
+    // Name-only lookups (quick-added or plan exercises) still find the library entry, so
+    // goal rep ranges can tell a squat from a box jump.
+    const exLib = exDoc || (exerciseName
+      ? await Exercise.findOne({ name: exerciseName, $or: [{ isSystem: true }, { user: req.session.userId }] })
+        .collation({ locale: 'en', strength: 2 }).select(MUSCLE_FIELDS).lean()
+      : null);
     const nameLc = (exerciseName || exDoc?.name || '').toLowerCase();
     const matches = (e) =>
       (exerciseId && e.exercise && e.exercise.toString() === exerciseId) ||
@@ -623,12 +642,12 @@ router.get('/suggest-load', async (req, res) => {
 
     const focus = P.goalFromSettings(settings) || (settings?.trainingFocus || [])[0] || 'hypertrophy';
     const unit = settings?.unit === 'kg' ? 'kg' : 'lbs';
-    const range = P.rangeFor({ focus, repMin: req.query.repMin, repMax: req.query.repMax });
+    const range = P.rangeFor({ focus, repMin: req.query.repMin, repMax: req.query.repMax, exercise: exLib });
     const key = exerciseId || nameLc;
     const saved = settings?.restTimers ? settings.restTimers[key] : undefined;
     const goalRest = range.restSec != null ? range.restSec : 90;
     const restSec = Number.isFinite(saved) ? saved : (lastRestSec ?? goalRest);
-    const exInfo = exDoc || { name: exerciseName };
+    const exInfo = exLib || { name: exerciseName };
     const isLower = P.isLowerBody(exInfo);
     const note = `${focus}: aim for ${range.low}–${range.high} reps`;
 
@@ -643,7 +662,7 @@ router.get('/suggest-load', async (req, res) => {
       });
     }
 
-    const next = P.suggestNext(last.sets, { unit, focus, repMin: req.query.repMin, repMax: req.query.repMax, isLower });
+    const next = P.suggestNext(last.sets, { unit, focus, repMin: req.query.repMin, repMax: req.query.repMax, isLower, exercise: exLib });
     res.json({
       ready: true,
       lastSets: last.sets,

@@ -1,0 +1,585 @@
+{
+  "_about": "Picture source for each built-in exercise. All pictures come from yuhonas/free-exercise-db (Unlicense, public domain dedication), commit 1932bd844ae839ec2d9bcdc95be43f49636ee0d4, downloaded and resized by scripts/fetch-exercise-images.py. match: exact = same exercise; similar = closest free picture of a close variation (the card says so). Exercises not listed here use a drawn placeholder.",
+  "map": {
+    "Back Squat": [
+      "Barbell_Full_Squat",
+      "exact"
+    ],
+    "Front Squat": [
+      "Front_Barbell_Squat",
+      "exact"
+    ],
+    "Goblet Squat": [
+      "Goblet_Squat",
+      "exact"
+    ],
+    "Hack Squat": [
+      "Hack_Squat",
+      "exact"
+    ],
+    "Leg Press": [
+      "Leg_Press",
+      "exact"
+    ],
+    "Bulgarian Split Squat": [
+      "Split_Squat_with_Dumbbells",
+      "exact"
+    ],
+    "Walking Lunge": [
+      "Bodyweight_Walking_Lunge",
+      "exact"
+    ],
+    "Lateral Lunge": [
+      "Barbell_Side_Split_Squat",
+      "similar"
+    ],
+    "Step-Up": [
+      "Dumbbell_Step_Ups",
+      "exact"
+    ],
+    "Conventional Deadlift": [
+      "Barbell_Deadlift",
+      "exact"
+    ],
+    "Sumo Deadlift": [
+      "Sumo_Deadlift",
+      "exact"
+    ],
+    "Trap Bar Deadlift": [
+      "Trap_Bar_Deadlift",
+      "exact"
+    ],
+    "Romanian Deadlift": [
+      "Romanian_Deadlift",
+      "exact"
+    ],
+    "Kettlebell Swing": [
+      "One-Arm_Kettlebell_Swings",
+      "similar"
+    ],
+    "Good Morning": [
+      "Good_Morning",
+      "exact"
+    ],
+    "Hip Thrust": [
+      "Barbell_Hip_Thrust",
+      "exact"
+    ],
+    "Leg Curl": [
+      "Lying_Leg_Curls",
+      "exact"
+    ],
+    "Back Extension": [
+      "Hyperextensions_Back_Extensions",
+      "exact"
+    ],
+    "Bench Press": [
+      "Barbell_Bench_Press_-_Medium_Grip",
+      "exact"
+    ],
+    "Incline Bench Press": [
+      "Barbell_Incline_Bench_Press_-_Medium_Grip",
+      "exact"
+    ],
+    "Dumbbell Bench Press": [
+      "Dumbbell_Bench_Press",
+      "exact"
+    ],
+    "Incline Dumbbell Press": [
+      "Incline_Dumbbell_Press",
+      "exact"
+    ],
+    "Push-Up": [
+      "Pushups",
+      "exact"
+    ],
+    "Chest Press Machine": [
+      "Machine_Bench_Press",
+      "exact"
+    ],
+    "Cable Fly": [
+      "Cable_Crossover",
+      "exact"
+    ],
+    "Dumbbell Fly": [
+      "Dumbbell_Flyes",
+      "exact"
+    ],
+    "Overhead Press": [
+      "Standing_Military_Press",
+      "exact"
+    ],
+    "Push Press": [
+      "Push_Press",
+      "exact"
+    ],
+    "Dumbbell Shoulder Press": [
+      "Dumbbell_Shoulder_Press",
+      "exact"
+    ],
+    "Lateral Raise": [
+      "Side_Lateral_Raise",
+      "exact"
+    ],
+    "Face Pull": [
+      "Face_Pull",
+      "exact"
+    ],
+    "Barbell Row": [
+      "Bent_Over_Barbell_Row",
+      "exact"
+    ],
+    "Seated Cable Row": [
+      "Seated_Cable_Rows",
+      "exact"
+    ],
+    "Single-Arm Dumbbell Row": [
+      "One-Arm_Dumbbell_Row",
+      "exact"
+    ],
+    "Chest-Supported Row": [
+      "Dumbbell_Incline_Row",
+      "exact"
+    ],
+    "Pull-Up": [
+      "Pullups",
+      "exact"
+    ],
+    "Chin-Up": [
+      "Chin-Up",
+      "exact"
+    ],
+    "Lat Pulldown": [
+      "Wide-Grip_Lat_Pulldown",
+      "exact"
+    ],
+    "Straight-Arm Pulldown": [
+      "Straight-Arm_Pulldown",
+      "exact"
+    ],
+    "Power Clean": [
+      "Power_Clean",
+      "exact"
+    ],
+    "Hang Clean": [
+      "Hang_Clean",
+      "exact"
+    ],
+    "Clean and Jerk": [
+      "Clean_and_Jerk",
+      "exact"
+    ],
+    "Snatch": [
+      "Snatch",
+      "exact"
+    ],
+    "Push Jerk": [
+      "Power_Jerk",
+      "similar"
+    ],
+    "Sled Push": [
+      "Sled_Push",
+      "exact"
+    ],
+    "Sled Drag": [
+      "Sled_Drag_-_Harness",
+      "exact"
+    ],
+    "Battle Ropes": [
+      "Battling_Ropes",
+      "exact"
+    ],
+    "Box Jump": [
+      "Front_Box_Jump",
+      "exact"
+    ],
+    "Medicine Ball Slam": [
+      "Overhead_Slam",
+      "exact"
+    ],
+    "Farmer Carry": [
+      "Farmers_Walk",
+      "exact"
+    ],
+    "Plank": [
+      "Plank",
+      "exact"
+    ],
+    "Dead Bug": [
+      "Dead_Bug",
+      "exact"
+    ],
+    "Pallof Press": [
+      "Pallof_Press",
+      "exact"
+    ],
+    "Hanging Leg Raise": [
+      "Hanging_Leg_Raise",
+      "exact"
+    ],
+    "Ab Wheel Rollout": [
+      "Ab_Roller",
+      "exact"
+    ],
+    "Cable Crunch": [
+      "Cable_Crunch",
+      "exact"
+    ],
+    "Barbell Curl": [
+      "Barbell_Curl",
+      "exact"
+    ],
+    "Dumbbell Curl": [
+      "Dumbbell_Bicep_Curl",
+      "exact"
+    ],
+    "Tricep Pushdown": [
+      "Triceps_Pushdown",
+      "exact"
+    ],
+    "Skull Crusher": [
+      "EZ-Bar_Skullcrusher",
+      "exact"
+    ],
+    "Calf Raise": [
+      "Standing_Calf_Raises",
+      "exact"
+    ],
+    "Leg Extension": [
+      "Leg_Extensions",
+      "exact"
+    ],
+    "Dips": [
+      "Parallel_Bar_Dip",
+      "exact"
+    ],
+    "Bench Dips": [
+      "Bench_Dips",
+      "exact"
+    ],
+    "Turkish Get-Up": [
+      "Kettlebell_Turkish_Get-Up_Lunge_style",
+      "exact"
+    ],
+    "Jump Rope": [
+      "Rope_Jumping",
+      "exact"
+    ],
+    "Double Unders": [
+      "Rope_Jumping",
+      "similar"
+    ],
+    "Rowing Machine": [
+      "Rowing_Stationary",
+      "exact"
+    ],
+    "Battle Rope Slams": [
+      "Battling_Ropes",
+      "similar"
+    ],
+    "Battle Rope Waves": [
+      "Battling_Ropes",
+      "exact"
+    ],
+    "Depth Jump": [
+      "Linear_Depth_Jump",
+      "exact"
+    ],
+    "Broad Jump": [
+      "Standing_Long_Jump",
+      "exact"
+    ],
+    "Yoke Walk": [
+      "Yoke_Walk",
+      "exact"
+    ],
+    "Mountain Climbers": [
+      "Mountain_Climbers",
+      "exact"
+    ],
+    "45-Degree Leg Press": [
+      "Leg_Press",
+      "exact"
+    ],
+    "Horizontal Seated Leg Press": [
+      "Leg_Press",
+      "similar"
+    ],
+    "Single-Leg Leg Press": [
+      "Leg_Press",
+      "similar"
+    ],
+    "Seated Leg Curl": [
+      "Seated_Leg_Curl",
+      "exact"
+    ],
+    "Lying Leg Curl": [
+      "Lying_Leg_Curls",
+      "exact"
+    ],
+    "Standing Leg Curl": [
+      "Standing_Leg_Curl",
+      "exact"
+    ],
+    "Hip Abductor Machine": [
+      "Thigh_Abductor",
+      "exact"
+    ],
+    "Hip Adductor Machine": [
+      "Thigh_Adductor",
+      "exact"
+    ],
+    "Glute Kickback Machine": [
+      "Glute_Kickback",
+      "similar"
+    ],
+    "Hip Thrust Machine": [
+      "Barbell_Hip_Thrust",
+      "similar"
+    ],
+    "Standing Calf Raise Machine": [
+      "Standing_Calf_Raises",
+      "exact"
+    ],
+    "Seated Calf Raise Machine": [
+      "Seated_Calf_Raise",
+      "exact"
+    ],
+    "Donkey Calf Raise Machine": [
+      "Donkey_Calf_Raises",
+      "exact"
+    ],
+    "Reverse Hyperextension Machine": [
+      "Reverse_Hyperextension",
+      "exact"
+    ],
+    "Incline Chest Press Machine": [
+      "Leverage_Incline_Chest_Press",
+      "exact"
+    ],
+    "Decline Chest Press Machine": [
+      "Leverage_Decline_Chest_Press",
+      "exact"
+    ],
+    "Pec Deck": [
+      "Butterfly",
+      "exact"
+    ],
+    "Machine Chest Fly": [
+      "Butterfly",
+      "exact"
+    ],
+    "Plate-Loaded Chest Press": [
+      "Leverage_Chest_Press",
+      "exact"
+    ],
+    "Plate-Loaded Incline Chest Press": [
+      "Leverage_Incline_Chest_Press",
+      "exact"
+    ],
+    "Seated Dip Machine": [
+      "Dip_Machine",
+      "exact"
+    ],
+    "Shoulder Press Machine": [
+      "Machine_Shoulder_Military_Press",
+      "exact"
+    ],
+    "Plate-Loaded Shoulder Press": [
+      "Leverage_Shoulder_Press",
+      "exact"
+    ],
+    "Rear Delt Machine": [
+      "Reverse_Machine_Flyes",
+      "exact"
+    ],
+    "Reverse Pec Deck": [
+      "Reverse_Machine_Flyes",
+      "exact"
+    ],
+    "Wide-Grip Lat Pulldown": [
+      "Wide-Grip_Lat_Pulldown",
+      "exact"
+    ],
+    "Close-Grip Lat Pulldown": [
+      "Close-Grip_Front_Lat_Pulldown",
+      "exact"
+    ],
+    "Reverse-Grip Lat Pulldown": [
+      "Underhand_Cable_Pulldowns",
+      "exact"
+    ],
+    "Neutral-Grip Lat Pulldown": [
+      "V-Bar_Pulldown",
+      "exact"
+    ],
+    "Seated Row Machine": [
+      "Leverage_Iso_Row",
+      "exact"
+    ],
+    "Wide-Grip Seated Row Machine": [
+      "Leverage_Iso_Row",
+      "similar"
+    ],
+    "Close-Grip Seated Row Machine": [
+      "Seated_Cable_Rows",
+      "similar"
+    ],
+    "T-Bar Row": [
+      "T-Bar_Row_with_Handle",
+      "exact"
+    ],
+    "Chest-Supported T-Bar Row": [
+      "Lying_T-Bar_Row",
+      "exact"
+    ],
+    "Assisted Pull-Up": [
+      "Band_Assisted_Pull-Up",
+      "similar"
+    ],
+    "Assisted Dip": [
+      "Parallel_Bar_Dip",
+      "similar"
+    ],
+    "Machine Pullover": [
+      "Bent-Arm_Dumbbell_Pullover",
+      "similar"
+    ],
+    "High Row Machine": [
+      "Leverage_High_Row",
+      "exact"
+    ],
+    "Low Row Machine": [
+      "Leverage_Iso_Row",
+      "similar"
+    ],
+    "Plate-Loaded Low Row": [
+      "Leverage_Iso_Row",
+      "similar"
+    ],
+    "Smith Machine Back Squat": [
+      "Smith_Machine_Squat",
+      "exact"
+    ],
+    "Smith Machine Front Squat": [
+      "Smith_Machine_Squat",
+      "similar"
+    ],
+    "Smith Machine Split Squat": [
+      "Smith_Single-Leg_Split_Squat",
+      "exact"
+    ],
+    "Smith Machine Lunge": [
+      "Smith_Single-Leg_Split_Squat",
+      "similar"
+    ],
+    "Smith Machine Bench Press": [
+      "Smith_Machine_Bench_Press",
+      "exact"
+    ],
+    "Smith Machine Incline Bench Press": [
+      "Smith_Machine_Incline_Bench_Press",
+      "exact"
+    ],
+    "Smith Machine Shoulder Press": [
+      "Smith_Machine_Overhead_Shoulder_Press",
+      "exact"
+    ],
+    "Smith Machine Romanian Deadlift": [
+      "Smith_Machine_Stiff-Legged_Deadlift",
+      "similar"
+    ],
+    "Smith Machine Calf Raise": [
+      "Smith_Machine_Calf_Raise",
+      "exact"
+    ],
+    "Smith Machine Hip Thrust": [
+      "Barbell_Hip_Thrust",
+      "similar"
+    ],
+    "Smith Machine Bent-Over Row": [
+      "Smith_Machine_Bent_Over_Row",
+      "exact"
+    ],
+    "Cable Crossover": [
+      "Cable_Crossover",
+      "exact"
+    ],
+    "Low Cable Fly": [
+      "Low_Cable_Crossover",
+      "exact"
+    ],
+    "High Cable Fly": [
+      "Cable_Crossover",
+      "exact"
+    ],
+    "Cable Rear Delt Fly": [
+      "Cable_Rear_Delt_Fly",
+      "exact"
+    ],
+    "Cable Pullover": [
+      "Straight-Arm_Pulldown",
+      "similar"
+    ],
+    "Cable Pull-Through": [
+      "Pull_Through",
+      "exact"
+    ],
+    "Cable Glute Kickback": [
+      "One-Legged_Cable_Kickback",
+      "exact"
+    ],
+    "Cable Bicep Curl": [
+      "Standing_Biceps_Cable_Curl",
+      "exact"
+    ],
+    "Rope Hammer Curl": [
+      "Cable_Hammer_Curls_-_Rope_Attachment",
+      "exact"
+    ],
+    "Rope Tricep Pushdown": [
+      "Triceps_Pushdown_-_Rope_Attachment",
+      "exact"
+    ],
+    "Reverse-Grip Tricep Pushdown": [
+      "Reverse_Grip_Triceps_Pushdown",
+      "exact"
+    ],
+    "Overhead Cable Tricep Extension": [
+      "Cable_Rope_Overhead_Triceps_Extension",
+      "exact"
+    ],
+    "Cable Woodchop": [
+      "Standing_Cable_Wood_Chop",
+      "exact"
+    ],
+    "Cable Lateral Raise": [
+      "Standing_Low-Pulley_Deltoid_Raise",
+      "exact"
+    ],
+    "Single-Arm Cable Row": [
+      "Seated_One-arm_Cable_Pulley_Rows",
+      "exact"
+    ],
+    "Ab Crunch Machine": [
+      "Ab_Crunch_Machine",
+      "exact"
+    ],
+    "Captain's Chair Knee Raise": [
+      "Knee_Hip_Raise_On_Parallel_Bars",
+      "exact"
+    ],
+    "Preacher Curl Machine": [
+      "Machine_Preacher_Curls",
+      "exact"
+    ],
+    "Bicep Curl Machine": [
+      "Machine_Bicep_Curl",
+      "exact"
+    ],
+    "Tricep Extension Machine": [
+      "Machine_Triceps_Extension",
+      "exact"
+    ]
+  }
+}

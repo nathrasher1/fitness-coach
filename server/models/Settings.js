@@ -8,6 +8,9 @@ const settingsSchema = new mongoose.Schema({
   lengthUnit: { type: String, enum: ['cm', 'in'], default: 'in' },
   theme: { type: String, default: 'sage' },
   trainingFocus: [{ type: String }],
+  // Hook for secondary / tertiary training goals (owner is still deciding how they work).
+  // Not read or written anywhere yet; the primary goal is still trainingFocus[0].
+  secondaryGoal: { type: String, default: undefined },
   interests: [{ type: String }],
   // Per-exercise rest timer in seconds, keyed by exercise id (or name for custom entries)
   restTimers: { type: Map, of: Number, default: undefined },

@@ -23,29 +23,29 @@ test('default ranges stay unchanged when no training goal is set', () => {
   assert.equal(P.goalFromSettings({ trainingFocus: ['conditioning'] }), null);
 });
 
-test('choosing a training goal applies evidence-based rep, set, and rest guidance', () => {
+test('choosing a training goal applies the owner\'s rep ranges plus set and rest guidance', () => {
   const power = P.rangeFor({ focus: 'power' });
-  assert.equal(power.low, 1);
-  assert.equal(power.high, 5);
+  assert.equal(power.low, 2);
+  assert.equal(power.high, 4);
   assert.equal(power.goal, true);
   assert.equal(power.defaultSets, 4);
   assert.equal(power.restSec, 180);
   assert.match(power.restLabel, /3–5/);
 
   const strength = P.rangeFor({ focus: 'strength' });
-  assert.equal(strength.low, 1);
+  assert.equal(strength.low, 4);
   assert.equal(strength.high, 6);
   assert.equal(strength.restSec, 180);
 
   const hyp = P.rangeFor({ focus: 'hypertrophy' });
-  assert.equal(hyp.low, 6);
+  assert.equal(hyp.low, 8);
   assert.equal(hyp.high, 12);
   assert.equal(hyp.defaultSets, 3);
   assert.equal(hyp.restSec, 90);
   assert.match(P.TRAINING_GOALS.hypertrophy.note, /6–30/);
 
   const end = P.rangeFor({ focus: 'endurance' });
-  assert.equal(end.low, 12);
+  assert.equal(end.low, 15);
   assert.equal(end.high, 20);
   assert.equal(end.bump, false);
   assert.equal(end.restSec, 45);

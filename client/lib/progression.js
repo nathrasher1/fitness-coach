@@ -23,50 +23,81 @@
   };
 
   /**
-   * Evidence-based ranges applied when the user chooses a training goal.
-   * Sources (public):
+   * REP RANGES BY TRAINING GOAL: the one place to change them.
+   * [low, high] reps for most exercises when the user picks a training goal.
+   * Power and Endurance are marked "(?)" in the owner's notes, so expect them to change.
+   */
+  const GOAL_REP_RANGES = {
+    power: [2, 4],
+    strength: [4, 6],
+    hypertrophy: [8, 12],
+    endurance: [15, 20]
+  };
+
+  /**
+   * "Most exercises" follow the goal range. These kinds of exercises keep their own
+   * range when a goal is set, because the goal numbers do not fit them (15–20 power
+   * cleans or 4-rep planks would be poor or unsafe). Matched by Exercise category or pattern.
+   */
+  const REP_RANGE_EXCEPTIONS = {
+    olympic: { low: 2, high: 4, bump: true, minRestSec: 120, why: 'Olympic lifts stay at low reps so technique holds up.' },
+    plyometric: { low: 3, high: 6, bump: false, minRestSec: 120, why: 'Jumps and throws stay at low reps so every rep is fast.' },
+    conditioning: { low: 10, high: 20, bump: false, why: 'Conditioning work is done for reps or time.' },
+    core: { low: 8, high: 15, bump: false, why: 'Core exercises use moderate reps or holds.' },
+    carry: { low: 2, high: 4, bump: true, why: 'Carries are counted in trips of about 20–40 m.' }
+  };
+
+  /** Exception key for an exercise ({ category, pattern }), or null if it follows the goal range. */
+  function repExceptionKey(ex) {
+    if (!ex) return null;
+    if (ex.category === 'olympic' || ex.pattern === 'olympic') return 'olympic';
+    if (ex.pattern === 'plyometric') return 'plyometric';
+    if (ex.pattern === 'carry') return 'carry';
+    if (ex.pattern === 'core') return 'core';
+    if (ex.category === 'conditioning' || ex.pattern === 'conditioning') return 'conditioning';
+    return null;
+  }
+
+  /**
+   * Set, rest, and coaching guidance per goal. Rep numbers come from GOAL_REP_RANGES.
+   * Sets and rest follow public guidance:
    *  - ACSM. Progression Models in Resistance Training for Healthy Adults.
    *    Med Sci Sports Exerc. 2009;41(3):687–708.
-   *    https://journals.lww.com/acsm-msse/fulltext/2009/03000/progression_models_in_resistance_training_for.26.aspx
-   *  - Schoenfeld BJ, Grgic J, Van Every DW, Plotkin DL. Loading Recommendations
-   *    for Muscle Strength, Hypertrophy, and Local Endurance: A Re-Examination of
-   *    the Repetition Continuum. Sports (Basel). 2021;9(2):32. (6–30 near failure
-   *    can build muscle; 6–12 remains the usual practical range.)
+   *  - Schoenfeld BJ, et al. Loading Recommendations for Muscle Strength, Hypertrophy, and
+   *    Local Endurance: A Re-Examination of the Repetition Continuum. Sports. 2021;9(2):32.
    */
-  const TRAINING_GOALS = {
+  const GOAL_DETAILS = {
     power: {
-      key: 'power', label: 'Power',
-      low: 1, high: 5, bump: true,
-      setsLow: 3, setsHigh: 5, defaultSets: 4,
-      restSec: 180, restLabel: '3–5 min',
-      summary: '1–5 explosive reps · 3–5 sets · rest 3–5 min',
+      label: 'Power', bump: true, setsLow: 3, setsHigh: 5, defaultSets: 4, restSec: 180, restLabel: '3–5 min',
       note: 'Emphasize quality and speed. Stop before form slows. Take longer rests so each set stays explosive.'
     },
     strength: {
-      key: 'strength', label: 'Strength',
-      low: 1, high: 6, bump: true,
-      setsLow: 3, setsHigh: 5, defaultSets: 4,
-      restSec: 180, restLabel: '2–5 min',
-      summary: '1–6 reps · 3–5 sets · rest 2–5 min',
+      label: 'Strength', bump: true, setsLow: 3, setsHigh: 5, defaultSets: 4, restSec: 180, restLabel: '2–5 min',
       note: 'Heavy, controlled reps. Leave about 1–3 reps in reserve. Longer rests between heavy sets.'
     },
     hypertrophy: {
-      key: 'hypertrophy', label: 'Hypertrophy',
-      low: 6, high: 12, bump: true,
-      setsLow: 3, setsHigh: 4, defaultSets: 3,
-      restSec: 90, restLabel: '60–90 sec',
-      summary: '6–12 reps · 3–4 sets · rest 60–90 sec',
-      note: '6–12 is the usual range. Sets of about 6–30 taken near failure can also build muscle.'
+      label: 'Hypertrophy', bump: true, setsLow: 3, setsHigh: 4, defaultSets: 3, restSec: 90, restLabel: '60–90 sec',
+      note: 'Take sets close to failure. Sets of about 6–30 reps near failure can also build muscle.'
     },
     endurance: {
-      key: 'endurance', label: 'Endurance',
-      low: 12, high: 20, bump: false,
-      setsLow: 2, setsHigh: 4, defaultSets: 3,
-      restSec: 45, restLabel: '30–60 sec',
-      summary: '12–20+ reps · 2–4 sets · rest 30–60 sec',
+      label: 'Endurance', bump: false, setsLow: 2, setsHigh: 4, defaultSets: 3, restSec: 45, restLabel: '30–60 sec',
       note: 'Lighter loads and shorter rests. Add reps rather than large weight jumps.'
     }
   };
+
+  const TRAINING_GOALS = {};
+  Object.keys(GOAL_REP_RANGES).forEach((key) => {
+    const [low, high] = GOAL_REP_RANGES[key];
+    const d = GOAL_DETAILS[key];
+    TRAINING_GOALS[key] = {
+      key, label: d.label, low, high, bump: d.bump,
+      setsLow: d.setsLow, setsHigh: d.setsHigh, defaultSets: d.defaultSets,
+      restSec: d.restSec, restLabel: d.restLabel,
+      repLabel: `${low}–${high} reps`,
+      summary: `${low}–${high} reps on most exercises · ${d.setsLow}–${d.setsHigh} sets · rest ${d.restLabel}`,
+      note: d.note
+    };
+  });
   const TRAINING_GOAL_KEYS = Object.keys(TRAINING_GOALS);
 
   function normalizeTrainingGoal(value) {
@@ -149,23 +180,42 @@
     return /squat|deadlift|lunge|leg|calf|hip thrust|step-up|rdl|glute/i.test(ex.name || ex.exerciseName || '');
   }
 
-  function rangeFor({ focus, repMin, repMax } = {}) {
+  function rangeFor({ focus, repMin, repMax, exercise } = {}) {
     const goal = guidanceFor(focus);
-    const base = goal || FOCUS_RANGES[focus] || FOCUS_RANGES.hypertrophy;
+    const exKey = goal ? repExceptionKey(exercise) : null;
+    const exc = exKey ? REP_RANGE_EXCEPTIONS[exKey] : null;
+    const base = exc ? { ...goal, low: exc.low, high: exc.high, bump: exc.bump, restSec: Math.max(goal.restSec, exc.minRestSec || 0) } : (goal || FOCUS_RANGES[focus] || FOCUS_RANGES.hypertrophy);
     const low = Number(repMin) > 0 ? Number(repMin) : base.low;
     const high = Number(repMax) >= low ? Number(repMax) : Math.max(low, base.high);
     const resolved = goal ? goal.key : (FOCUS_RANGES[focus] ? focus : 'hypertrophy');
     return {
       low, high, bump: base.bump, focus: resolved,
       goal: !!goal,
+      exception: exc ? exKey : null,
+      exceptionWhy: exc ? exc.why : '',
       setsLow: goal ? goal.setsLow : undefined,
       setsHigh: goal ? goal.setsHigh : undefined,
       defaultSets: goal ? goal.defaultSets : 3,
-      restSec: goal ? goal.restSec : undefined,
-      restLabel: goal ? goal.restLabel : undefined,
+      restSec: goal ? base.restSec : undefined,
+      restLabel: goal ? (base.restSec !== goal.restSec ? `${Math.round(base.restSec / 60)}+ min` : goal.restLabel) : undefined,
       summary: goal ? goal.summary : `${low}–${high} reps`,
       note: goal ? goal.note : ''
     };
+  }
+
+  /**
+   * Estimated 1RM from a submaximal set. Both formulas are most accurate at 10 reps or fewer;
+   * above 10 the estimate is flagged as rough. Returns lbs (or whatever unit was passed in).
+   *  - Epley (1985): w × (1 + reps/30)
+   *  - Brzycki (1993): w × 36 / (37 − reps)
+   */
+  function estimate1rm(weight, reps) {
+    const w = Number(weight);
+    const r = Math.round(Number(reps));
+    if (!(w > 0) || !(r >= 1) || r > 20) return null;
+    const epley = r === 1 ? w : w * (1 + r / 30);
+    const brzycki = r === 1 ? w : w * 36 / (37 - r);
+    return { epley, brzycki, average: (epley + brzycki) / 2, reliable: r <= 10 };
   }
 
   /** Plate-friendly rounding: 5 lb, or 2.5 kg for metric users (converted back to lbs). */
@@ -282,7 +332,8 @@
   }
 
   return {
-    SET_TYPES, FOCUS_RANGES, TRAINING_GOALS, TRAINING_GOAL_KEYS, LB_PER_KG,
+    SET_TYPES, FOCUS_RANGES, TRAINING_GOALS, TRAINING_GOAL_KEYS, GOAL_REP_RANGES, REP_RANGE_EXCEPTIONS, LB_PER_KG,
+    repExceptionKey, estimate1rm,
     setType, nextSetType, isWorking, workingSets, setLabels,
     e1rm, bestE1rm, volume, isLowerBody, rangeFor, roundLoad, displayLoad,
     normalizeTrainingGoal, goalFromSettings, guidanceFor,

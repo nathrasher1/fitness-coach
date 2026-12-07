@@ -75,7 +75,7 @@
     { label: 'Snow & mountain', items: [
       ['Skiing', 'snow'], ['Snowboarding', 'snow'], ['Backcountry skiing', 'snow', 'outdoor'], ['Snowshoeing', 'outdoor'],
       ['Rock climbing', 'climbing'], ['Bouldering', 'climbing'], ['Mountaineering', 'outdoor', 'climbing'], ['Hiking', 'outdoor'],
-      ['Backpacking', 'outdoor'], ['Rucking', 'outdoor'], ['Hunting', 'outdoor'], ['Fishing', 'outdoor'], ['Horseback riding', 'mobility']
+      ['Backpacking', 'outdoor'], ['Rucking', 'outdoor'], ['Horseback riding', 'mobility']
     ] },
     { label: 'Strength & gym', items: [
       ['Strength training', 'strength'], ['Powerlifting', 'strength'], ['Olympic lifting', 'olympic'], ['Bodybuilding', 'strength'],
@@ -102,15 +102,23 @@
       ['Sled hockey', 'adaptive', 'skating'], ['Adaptive skiing', 'adaptive', 'snow'], ['Boccia', 'adaptive'], ['Goalball', 'adaptive', 'court'],
       ['Seated fitness', 'adaptive'], ['Blind & low-vision running', 'endurance']
     ] },
-    { label: 'Everyday & recreation', items: [
-      ['General fitness', 'general'], ['Weight loss', 'general', 'conditioning'], ['Active aging', 'mobility', 'general'],
-      ['Pre/postnatal fitness', 'mobility'], ['Injury comeback', 'mobility'], ['Coaching', 'general'], ['Gardening', 'outdoor'],
-      ['Dog walking', 'outdoor'], ['Playing with kids', 'general']
+    { label: 'General fitness', items: [
+      ['General fitness', 'general'], ['Active aging', 'mobility', 'general'],
+      ['Pre/postnatal fitness', 'mobility'], ['Injury comeback', 'mobility']
     ] }
   ];
 
   // Older non-sport interests. Hidden from the picker unless a user already chose them.
   const LEGACY = ['Music', 'Guitar', 'Spanish', 'Homeschool'];
+
+  // Removed from the picker because they are not fitness or sport activities (owner's notes,
+  // Dec 2026). People who already picked one keep it: it still shows, checked, under
+  // "Your other interests" in Settings, and still steers suggested programs the same way.
+  const RETIRED = [
+    ['Hunting', 'outdoor'], ['Fishing', 'outdoor'], ['Gardening', 'outdoor'], ['Dog walking', 'outdoor'],
+    ['Playing with kids', 'general'], ['Coaching', 'general'], ['Weight loss', 'general', 'conditioning']
+  ];
+  const RETIRED_BY_NAME = new Map(RETIRED.map(([name, a, b]) => [name.toLowerCase(), b ? [a, b] : [a]]));
 
   const BY_NAME = new Map();
   GROUPS.forEach((g) => g.items.forEach(([name, a, b]) => {
@@ -146,6 +154,7 @@
     if (LEGACY_FOCUS[v]) return [LEGACY_FOCUS[v]];
     const hit = BY_NAME.get(v);
     if (hit) return hit.archetypes;
+    if (RETIRED_BY_NAME.has(v)) return RETIRED_BY_NAME.get(v);
     const kw = KEYWORDS.find(([re]) => re.test(v));
     return kw ? [kw[1]] : [];
   }
@@ -171,5 +180,5 @@
       .sort((a, b) => b.score - a.score || a.i - b.i);
   }
 
-  return { ARCHETYPES, GROUPS, LEGACY, LEGACY_FOCUS, lookup, archetypesFor, rankPrograms };
+  return { ARCHETYPES, GROUPS, LEGACY, RETIRED, LEGACY_FOCUS, lookup, archetypesFor, rankPrograms };
 });
