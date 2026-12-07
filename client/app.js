@@ -202,7 +202,6 @@ document.getElementById('main-nav').addEventListener('click', (e) => {
     loadNutrition();
   }
   if (btn.dataset.panel === 'recipes') loadRecipes();
-  if (btn.dataset.panel === 'weight') loadWeightHistory();
   if (btn.dataset.panel === 'goals') loadGoal();
   if (btn.dataset.panel === 'calendar') loadCalendar();
   if (btn.dataset.panel === 'workouts') {
@@ -214,6 +213,7 @@ document.getElementById('main-nav').addEventListener('click', (e) => {
     }
   }
   if (btn.dataset.panel === 'body') {
+    loadWeightHistory();
     loadBodyMetrics();
     loadProgressPhotos();
     if (!document.getElementById('bm-date').value) {
@@ -466,13 +466,13 @@ function renderActivityOptions() {
   updateActivitiesSummary();
 }
 
-const TRAINING_GOAL_OPTIONS = [
-  { key: '', label: 'Not set', hint: 'Keep current defaults' },
-  { key: 'power', label: 'Power', hint: '1–5 explosive reps' },
-  { key: 'strength', label: 'Strength', hint: '1–6 reps' },
-  { key: 'hypertrophy', label: 'Hypertrophy', hint: '6–12 reps' },
-  { key: 'endurance', label: 'Endurance', hint: '12–20+ reps' }
-];
+// Rep numbers come from GOAL_REP_RANGES in lib/progression.js (the one place to change them).
+const TRAINING_GOAL_OPTIONS = [{ key: '', label: 'Not set', hint: 'Keep current defaults' }].concat(
+  ['power', 'strength', 'hypertrophy', 'endurance'].map((k) => {
+    const g = window.Progression.TRAINING_GOALS[k];
+    return { key: k, label: g.label, hint: g.repLabel };
+  })
+);
 
 function currentTrainingGoal() {
   return (window.Progression && window.Progression.goalFromSettings(settings)) || '';
@@ -482,7 +482,7 @@ function renderTrainingFocus() {
   const selected = currentTrainingGoal();
   const tiles = (name) => TRAINING_GOAL_OPTIONS.map((item) => `
     <label class="check-tile">
-      <input type="radio" class="focus-check" name="${name}" value="${item.key}" ${selected === item.key ? 'checked' : ''} /><span>${item.label}</span>
+      <input type="radio" class="focus-check" name="${name}" value="${item.key}" ${selected === item.key ? 'checked' : ''} /><span>${item.label}${item.key ? `<small class="focus-reps">${item.hint}</small>` : ''}</span>
     </label>`).join('');
   const settingsBox = document.getElementById('training-focus');
   const goalsBox = document.getElementById('goal-training-focus');
@@ -503,6 +503,8 @@ function updateTrainingGoalHint() {
   hint.textContent = goal
     ? `${goal.summary}. ${goal.note}`
     : 'No training goal selected. Suggestions keep the current default ranges.';
+  const listEl = document.getElementById('training-goal-ranges');
+  if (listEl) listEl.textContent = currentTrainingGoal() ? 'Olympic lifts, jumps, conditioning, core, and carries keep their own ranges. Tap ⓘ on any exercise to see its target.' : '';
 }
 
 async function persistTrainingFocus(values, { toastMsg } = {}) {
@@ -2364,9 +2366,10 @@ async function searchExercises(q, opts) {
     el.innerHTML = exercises
       .map(
         (ex) => `
-      <div class="search-item" data-idx="${exercises.indexOf(ex)}" data-id="${ex._id}" data-name="${esc(ex.name)}" data-pattern="${ex.pattern || ''}">
-        <div>${ex.name}</div>
-        <div class="meta">${ex.pattern || ''} · ${(ex.equipment || []).join(', ')}</div>
+      <div class="search-item search-item-ex" data-idx="${exercises.indexOf(ex)}" data-id="${ex._id}" data-name="${esc(ex.name)}" data-pattern="${ex.pattern || ''}">
+        ${exThumb({ ...ex, exerciseName: ex.name }, 'sm')}
+        <div><div>${esc(ex.name)}</div>
+        <div class="meta">${esc((ex.pattern || '').replace(/_/g, ' '))} · ${esc((ex.equipment || []).join(', ').replace(/_/g, ' '))}</div></div>
       </div>`
       )
       .join('');
@@ -2494,6 +2497,8 @@ function bodyMapSvg(details, cls = '') {
 
 function exThumb(ex, size = '') {
   if (ex.imageUrl) return `<img class="ex-thumb ${size}" src="${esc(ex.imageUrl)}" alt="" loading="lazy" />`;
+  const photo = window.ExerciseInfo && window.ExerciseInfo.thumbHtml(ex.exerciseName || ex.name, size);
+  if (photo) return photo;
   const eq = (ex.equipment || [])[0] || '';
   const icons = {
     barbell: '<rect x="4" y="15" width="32" height="2.4" rx="1"/><rect x="7" y="9" width="3.4" height="14" rx="1"/><rect x="29.6" y="9" width="3.4" height="14" rx="1"/><rect x="3" y="11.5" width="3" height="9" rx="1"/><rect x="34" y="11.5" width="3" height="9" rx="1"/>',
@@ -2508,11 +2513,23 @@ function exThumb(ex, size = '') {
   return `<span class="ex-thumb ${size} ex-thumb-text" aria-hidden="true">${esc(initials)}</span>`;
 }
 
+/** Round ⓘ button that opens the exercise's how-to card (setup, steps, cues, mistakes, safety, photos). */
+function exInfoBtn(name, extra = {}) {
+  const eq = (extra.equipment || []).join(',');
+  return `<button type="button" class="ex-info-btn${extra.sm ? ' sm' : ''}" data-ex-info="${esc(name)}"${eq ? ` data-ex-equip="${esc(eq)}"` : ''}${extra.range ? ` data-ex-range="${esc(extra.range)}"` : ''} aria-label="How to do ${esc(name)}" title="How to do it">i</button>`;
+}
+/** Goal rep range text for an exercise, or '' when no training goal is set. */
+function goalRangeText(ex) {
+  const r = P.rangeFor({ focus: woFocus(), repMin: ex.repMin, repMax: ex.repMax, exercise: ex });
+  if (!r.goal) return '';
+  return `${r.low}–${r.high} reps`;
+}
+
 // ---------- Session state ----------
 function makeEntry(info) {
   const repMin = Number(info.repMin) || null;
   const repMax = Number(info.repMax) || null;
-  const range = P.rangeFor({ focus: woFocus(), repMin, repMax });
+  const range = P.rangeFor({ focus: woFocus(), repMin, repMax, exercise: info });
   const targetReps = Number(info.targetReps) || range.low;
   const targetSets = Number(info.targetSets) || range.defaultSets || 3;
   const cachedRest = Number(localStorage.getItem('fc-rest:' + restKey(info)));
@@ -2522,6 +2539,7 @@ function makeEntry(info) {
     exerciseId: info.exerciseId || info._id || null,
     exerciseName: info.exerciseName || info.name,
     pattern: info.pattern || '',
+    category: info.category || '',
     primaryMuscles: info.primaryMuscles || [],
     equipment: info.equipment || [],
     imageUrl: info.imageUrl || '',
@@ -2725,12 +2743,13 @@ function renderWorkoutExercises() {
     return `
     <div class="wx-card" data-idx="${idx}">
       <div class="wx-head">
-        ${exThumb(ex)}
+        <button type="button" class="ex-thumb-btn" data-ex-info="${esc(ex.exerciseName)}" data-ex-equip="${esc((ex.equipment || []).join(','))}"${goalRangeText(ex) ? ` data-ex-range="${esc(goalRangeText(ex))}"` : ''} aria-label="How to do ${esc(ex.exerciseName)}">${exThumb(ex)}</button>
         <div class="wx-title">
-          <div class="wx-name">${esc(ex.exerciseName)}</div>
+          <div class="wx-name">${esc(ex.exerciseName)} ${exInfoBtn(ex.exerciseName, { equipment: ex.equipment, range: goalRangeText(ex), sm: true })}</div>
           ${(window.AboutYouUI ? window.AboutYouUI.badgeHtml(ex) : '')}
           <div class="wx-meta">
-            ${shownE1rm ? `<span class="wx-1rm">Est. 1RM <strong>${woDisp(shownE1rm)} ${u}</strong></span>` : '<span class="wx-1rm">Est. 1RM —</span>'}
+            ${goalRangeText(ex) ? `<span class="wx-range" title="Target reps for your training goal">${esc(goalRangeText(ex))}</span>` : ''}
+            ${shownE1rm ? `<span class="wx-1rm">Est. 1RM <strong>${woDisp(shownE1rm)} ${u}</strong></span>` : '<span class="wx-1rm">Est. 1RM —</span>'}<button type="button" class="wx-1rm-help" data-1rm-guide aria-label="About 1RM and how to test it safely">${currentUser && currentUser.ageGroup === 'teen' ? 'How it’s estimated' : 'How to test'}</button>
             ${isPR ? '<span class="pr-badge">PR</span>' : ''}
           </div>
         </div>
@@ -3362,7 +3381,8 @@ function renderDayView() {
         <div class="dd-row" data-i="${i}">
           <span class="dd-handle" data-handle="${i}" aria-label="Drag to reorder ${esc(d.name)}" role="button" tabindex="0">⠿</span>
           ${exThumb({ ...d, exerciseName: d.name })}
-          <div class="dd-text"><strong>${esc(d.name)}</strong><small>${esc(setSummary(d))}</small>${(window.AboutYouUI ? window.AboutYouUI.badgeHtml(d) : '')}</div>
+          <div class="dd-text"><strong>${esc(d.name)}</strong><small>${esc(setSummary(d))}</small>${d.repNote ? `<small class="dd-rep-note">${esc(d.repNote)}</small>` : ''}${(window.AboutYouUI ? window.AboutYouUI.badgeHtml(d) : '')}</div>
+          ${exInfoBtn(d.name, { equipment: d.equipment, range: d.repMin && d.repMax && trainingGoalGuidance() ? `${d.repMin}–${d.repMax} reps` : '' })}
           <button type="button" class="btn btn-ghost btn-sm" data-dd-swap="${i}">Swap</button>
         </div>`).join('')}
     </div>
@@ -3415,7 +3435,7 @@ document.getElementById('wo-day-view').addEventListener('click', (e) => {
     const i = Number(b.dataset.ddSwap);
     const d = woDayView.details[i];
     openSwapSheet({ exerciseId: d.exerciseId, exerciseName: d.name }, (chosen) => {
-      woDayView.details[i] = { ...d, name: chosen.name, exerciseId: chosen._id, pattern: chosen.pattern, primaryMuscles: chosen.primaryMuscles || [], equipment: chosen.equipment || [], imageUrl: chosen.imageUrl || '' };
+      woDayView.details[i] = { ...d, name: chosen.name, exerciseId: chosen._id, pattern: chosen.pattern, category: chosen.category || '', primaryMuscles: chosen.primaryMuscles || [], equipment: chosen.equipment || [], imageUrl: chosen.imageUrl || '' };
       renderDayView();
       persistDayOrder();
       toast('Swapped to ' + chosen.name);
@@ -3506,7 +3526,7 @@ function snapshotWorkout() {
     rest: rest && rest.endsAt > Date.now() ? { ...rest } : null,
     exercises: currentWorkoutExercises.map((e) => ({
       exerciseId: e.exerciseId, exerciseName: e.exerciseName, pattern: e.pattern,
-      primaryMuscles: e.primaryMuscles, equipment: e.equipment, imageUrl: e.imageUrl, isLower: e.isLower,
+      primaryMuscles: e.primaryMuscles, equipment: e.equipment, imageUrl: e.imageUrl, isLower: e.isLower, category: e.category,
       repMin: e.repMin, repMax: e.repMax, restSec: e.restSec,
       lastSets: e.lastSets, lastDate: e.lastDate, lastE1rm: e.lastE1rm, bestE1rm: e.bestE1rm, suggestion: e.suggestion,
       touched: !!e.touched,

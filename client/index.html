@@ -236,8 +236,7 @@
         <button type="button" data-panel="food" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-food"/></svg><span class="nav-label">Food</span></button>
         <button type="button" data-panel="nutrition" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-nutrition"/></svg><span class="nav-label">Nutrition</span></button>
         <button type="button" data-panel="recipes" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-recipes"/></svg><span class="nav-label">Recipes</span></button>
-        <button type="button" data-panel="weight" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-weight"/></svg><span class="nav-label">Weight</span></button>
-        <button type="button" data-panel="body" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-body"/></svg><span class="nav-label">Body</span></button>
+        <button type="button" data-panel="body" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-weight"/></svg><span class="nav-label">Weight &amp; body</span></button>
         </div>
       </div>
       <div class="nav-group" data-group="train">
@@ -381,31 +380,6 @@
       </section>
 
       <!-- WEIGHT -->
-      <section id="weight" class="panel">
-        <div class="card">
-          <h2>Log Weight</h2>
-          <div class="grid-2">
-            <div class="form-row">
-              <label for="weight-date">Date</label>
-              <input type="date" id="weight-date" />
-            </div>
-            <div class="form-row">
-              <label for="weight-value">Weight</label>
-              <input type="text" id="weight-value" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-select-all="1" placeholder="e.g. 185.2" aria-label="Weight" />
-            </div>
-          </div>
-          <div class="form-row">
-            <label for="weight-note">Note (optional)</label>
-            <input type="text" id="weight-note" placeholder="Morning, post-workout…" />
-          </div>
-          <button class="btn btn-primary btn-block" id="btn-save-weight">Save Weight</button>
-        </div>
-
-        <div class="card">
-          <h2>Weight History</h2>
-          <div id="weight-history"></div>
-        </div>
-      </section>
 
       <!-- WORKOUTS -->
       <section id="workouts" class="panel">
@@ -437,6 +411,15 @@
             </div>
             <div id="wo-ex-results" class="search-results"></div>
           </div>
+        </div>
+
+        <div class="card wo-plan-card wo-guides-card">
+          <h2>Guides</h2>
+          <div class="wo-guides">
+            <button type="button" class="btn btn-secondary" data-ex-library>Exercise how-tos</button>
+            <button type="button" class="btn btn-secondary" data-1rm-guide>1RM guide</button>
+          </div>
+          <p class="hint">Tap <span class="ex-info-btn" aria-hidden="true" style="width:20px;height:20px;font-size:0.75rem;vertical-align:middle">i</span> next to any exercise for setup, steps, cues, and safety notes.</p>
         </div>
 
         <div class="card wo-plan-card">
@@ -543,6 +526,32 @@
 
       <!-- BODY METRICS -->
       <section id="body" class="panel">
+        <div id="weight" class="weight-cards">
+        <div class="card">
+          <h2>Log Weight</h2>
+          <div class="grid-2">
+            <div class="form-row">
+              <label for="weight-date">Date</label>
+              <input type="date" id="weight-date" />
+            </div>
+            <div class="form-row">
+              <label for="weight-value">Weight</label>
+              <input type="text" id="weight-value" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-select-all="1" placeholder="e.g. 185.2" aria-label="Weight" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="weight-note">Note (optional)</label>
+            <input type="text" id="weight-note" placeholder="Morning, post-workout…" />
+          </div>
+          <button class="btn btn-primary btn-block" id="btn-save-weight">Save Weight</button>
+        </div>
+
+        <div class="card">
+          <h2>Weight History</h2>
+          <div id="weight-history"></div>
+        </div>
+        </div>
+
         <div class="card">
           <h2>Log Body Metrics</h2>
           <div class="form-row">
@@ -1014,6 +1023,7 @@
           <p class="hint card-intro" id="training-goal-intro">Choose one to change suggested rep ranges, sets, and rest in workout suggestions and routine views. Leave it unset to keep the current defaults (about 8–12 reps, 3 sets, 90 sec rest).</p>
           <div id="goal-training-focus" class="check-grid" role="radiogroup" aria-labelledby="training-goal-intro"></div>
           <p class="hint" id="training-goal-hint"></p>
+          <p class="hint" id="training-goal-ranges"></p>
         </div>
       </section>
 
@@ -1136,7 +1146,7 @@
         <div class="card settings-card">
           <h2>Sports, interests &amp; activities</h2>
           <p class="hint card-intro">Turn on what applies. Suggested programs and recommended lifts on the Workouts page follow these.</p>
-          <input type="search" id="interest-search" class="interest-search" placeholder="Search 150+ sports and activities…" autocomplete="off" aria-label="Search activities" />
+          <input type="search" id="interest-search" class="interest-search" placeholder="Search 140+ sports and activities…" autocomplete="off" aria-label="Search activities" />
           <div id="interest-selected" class="interest-selected"></div>
           <div id="interest-groups"></div>
           <div class="card-actions">
@@ -1268,7 +1278,7 @@
           <h2>Account</h2>
           <p class="hint card-intro">Email and date of birth are private. They're never on your profile, in search, or in anything you share.</p>
           <dl class="acct-facts" id="acct-facts"></dl>
-          <p class="hint legal-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of use</a></p>
+          <p class="hint legal-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="credits.html" target="_blank" rel="noopener">Photo credits</a></p>
           <details class="delete-account" id="delete-account">
             <summary>Delete account</summary>
             <p class="hint">This permanently deletes your account and everything in it: food and workout logs, weights, measurements, progress photos, About-you answers, goals, routines, recipes, custom foods, your profile, shares, comments, and any parent–teen links. It can't be undone.</p>
@@ -1419,6 +1429,9 @@
   <script src="lib/servings.js"></script>
   <script src="wake.js"></script>
   <script src="demo.js"></script>
+  <script src="lib/exerciseGuide.js"></script>
+  <script src="lib/exerciseMedia.js"></script>
+  <script src="exerciseInfo.js"></script>
   <script src="app.js"></script>
   <script src="aboutYouUi.js"></script>
   <script src="social.js"></script>

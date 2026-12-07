@@ -53,8 +53,8 @@ describe('logged-out landing page', () => {
 
 describe('grouped navigation', () => {
   const nav = html.slice(html.indexOf('id="main-nav"'), html.indexOf('</nav>', html.indexOf('id="main-nav"')));
-  const PANELS = ['dashboard', 'calendar', 'food', 'nutrition', 'recipes', 'weight', 'body', 'workouts', 'goals', 'people', 'settings'];
-  test('all 11 original sections are still reachable (routes unchanged)', () => {
+  const PANELS = ['dashboard', 'calendar', 'food', 'nutrition', 'recipes', 'body', 'workouts', 'goals', 'people', 'settings'];
+  test('every section is reachable; Weight now lives inside Weight & body', () => {
     for (const p of PANELS) {
       assert.match(nav, new RegExp(`data-panel="${p}"`), p);
       assert.match(html, new RegExp(`<section id="${p}" class="panel`), `section ${p}`);
@@ -67,9 +67,20 @@ describe('grouped navigation', () => {
     const tabs = html.match(/data-tab="(home|log|train|people|settings)"/g) || [];
     assert.strictEqual(tabs.length, 5);
   });
-  test('Log holds Diary, Food, Nutrition, Recipes, Weight, Body; Train holds Workouts and Goals', () => {
+  test('Weight merged into Body: one "Weight & body" section, old #/weight links still land there', () => {
+    assert.doesNotMatch(nav, /data-panel="weight"/);
+    assert.doesNotMatch(html, /<section id="weight" class="panel/);
+    const body = html.slice(html.indexOf('<section id="body" class="panel'), html.indexOf('</section>', html.indexOf('<section id="body" class="panel')));
+    assert.match(body, /id="weight-date"/);
+    assert.match(body, /id="weight-history"/);
+    assert.match(body, /id="bm-date"/);
+    assert.match(nav, /Weight &amp; body/);
+    const navJs = fs.readFileSync(path.join(__dirname, '../../client/nav.js'), 'utf8');
+    assert.match(navJs, /weight: 'body'/);
+  });
+  test('Log holds Diary, Food, Nutrition, Recipes, Weight & body; Train holds Workouts and Goals', () => {
     const groupOf = (p) => (nav.match(new RegExp(`data-panel="${p}"[^>]*data-group="([a-z]+)"`)) || nav.match(new RegExp(`data-group="([a-z]+)"[^>]*data-panel="${p}"`)) || [])[1];
-    for (const p of ['calendar', 'food', 'nutrition', 'recipes', 'weight', 'body']) assert.strictEqual(groupOf(p), 'log', p);
+    for (const p of ['calendar', 'food', 'nutrition', 'recipes', 'body']) assert.strictEqual(groupOf(p), 'log', p);
     for (const p of ['workouts', 'goals']) assert.strictEqual(groupOf(p), 'train', p);
   });
   test('group toggles expose aria-expanded', () => {
