@@ -22,6 +22,7 @@ const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-
 const AGE_COOKIE = 'fc_age_gate';
 const FORGOT_MESSAGE = "If that matches an account, we've sent a link to reset the password to its email address. The link works once, for 1 hour.";
 
+const { loginLimit } = require('../middleware/security');
 const registerLimit = rateLimit({ name: 'register', windowMs: 60 * 60_000, max: 30 });
 const forgotLimit = rateLimit({ name: 'forgot', windowMs: 15 * 60_000, max: 5 });
 const resetLimit = rateLimit({ name: 'reset', windowMs: 15 * 60_000, max: 10 });
@@ -134,7 +135,7 @@ router.post('/register', registerLimit, async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimit, async (req, res) => {
   try {
     const { username, password } = req.body || {};
     if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {

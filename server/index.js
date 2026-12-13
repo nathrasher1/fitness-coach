@@ -4,6 +4,7 @@ const express = require('express');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const { createCors } = require('./middleware/cors');
+const security = require('./middleware/security');
 const mongoose = require('mongoose');
 
 const authRoutes = require('./routes/auth');
@@ -25,6 +26,12 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/fitnes
 
 // Render (and similar hosts) terminate HTTPS at the proxy.
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(security.securityHeaders);
+
+// A real secret is required in production (the dev fallback is only for local use).
+const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'dev-secret-change-me');
+if (!SESSION_SECRET) { console.error('SESSION_SECRET must be set in production'); process.exit(1); }
 
 // ---------- Middleware ----------
 // CORS: only the app's own origin (+ ALLOWED_ORIGINS, + localhost outside production).
@@ -45,12 +52,14 @@ app.use(express.static(CLIENT_DIR, {
 // answers API calls with 503 + code "waking" until MongoDB is connected, so the client can
 // show "Waking up the server…" and retry instead of hanging.
 const W = require('./middleware/waking');
+// Render health check: 200 only while MongoDB answers a ping.
+app.get('/healthz', security.healthz);
 app.get('/api/ping', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ok: true, ready: W.dbReady() }); });
 app.use('/api', W.wakingGate);
 app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
+  secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({
