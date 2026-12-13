@@ -76,7 +76,10 @@ async function workouts(u, dates) {
     ['Lower B', [lift('Deadlift', [[3, 315], [3, 315], [3, 315]]), lift('Front Squat', [[6, 165], [6, 165]])]],
     ['Upper B', [lift('Overhead Press', [[5, 115], [5, 115], [5, 115]]), lift('Pull-Up', [[8, 0], [8, 0], [6, 0]])]]
   ];
-  await M('WorkoutLog').insertMany(dates.map((d, i) => ({ user: u._id, date: d, name: plans[i % 4][0], durationMin: 55 + (i % 3) * 5, exercises: plans[i % 4][1] })));
+  // Small steady progression (+5 lb per 4-session cycle) so the weekly report has PRs to show.
+  const bump = (ex, n) => ex.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, weight: s.weight > 0 ? s.weight + 5 * n : s.weight })) }));
+  const cycles = Math.ceil(dates.length / 4);
+  await M('WorkoutLog').insertMany(dates.map((d, i) => ({ user: u._id, date: d, name: plans[i % 4][0], durationMin: 55 + (i % 3) * 5, exercises: bump(plans[i % 4][1], Math.floor(i / 4) - (cycles - 1)) })));
 }
 
 async function main() {

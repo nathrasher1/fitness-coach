@@ -59,6 +59,40 @@
   }
 
   /**
+   * SECONDARY GOAL: "main goal for big lifts, secondary for accessories".
+   * MAIN_LIFTS are the big lifts that follow the main goal. Every other exercise that
+   * follows a goal range (machines, dumbbell and cable work, isolation moves) is an
+   * accessory and follows the secondary goal when one is set. Exceptions above still win.
+   * Change this list to move a lift between main and accessory.
+   */
+  const MAIN_LIFTS = [
+    'Back Squat', 'Front Squat', 'Safety Bar Squat', 'Squat',
+    'Conventional Deadlift', 'Deadlift', 'Sumo Deadlift', 'Trap Bar Deadlift', 'Romanian Deadlift',
+    'Bench Press', 'Incline Bench Press', 'Overhead Press', 'Push Press',
+    'Barbell Row', 'Pull-Up', 'Chin-Up'
+  ];
+  const MAIN_LIFT_SET = new Set(MAIN_LIFTS.map((n) => n.toLowerCase()));
+  const MAIN_EQUIPMENT = ['barbell', 'trap_bar', 'safety_bar'];
+  const MAIN_PATTERNS = ['squat', 'hinge', 'horizontal_push', 'vertical_push', 'horizontal_pull', 'vertical_pull'];
+
+  /**
+   * 'main' or 'accessory' for an exercise ({ name|exerciseName, category, pattern, equipment }).
+   * Named main lifts are main. A custom exercise counts as main only when it is a compound
+   * free-barbell lift in a big pattern; anything else is an accessory.
+   */
+  function liftRole(ex) {
+    if (!ex) return 'main';
+    const name = String(ex.name || ex.exerciseName || '').trim().toLowerCase();
+    if (name && MAIN_LIFT_SET.has(name)) return 'main';
+    const eq = Array.isArray(ex.equipment) ? ex.equipment : (ex.equipment ? [ex.equipment] : []);
+    const known = ex.category || ex.pattern || eq.length;
+    if (!known) return name ? 'accessory' : 'main';
+    if (ex.category === 'compound' && MAIN_PATTERNS.includes(ex.pattern) && eq.length && eq.every((e) => MAIN_EQUIPMENT.includes(e)) &&
+      !/smith|machine|landmine|good morning|hip thrust/i.test(name)) return 'main';
+    return 'accessory';
+  }
+
+  /**
    * Set, rest, and coaching guidance per goal. Rep numbers come from GOAL_REP_RANGES.
    * Sets and rest follow public guidance:
    *  - ACSM. Progression Models in Resistance Training for Healthy Adults.
@@ -113,6 +147,13 @@
       if (g) return g;
     }
     return null;
+  }
+
+  /** Secondary goal from settings, or null. Never the same as the main goal. */
+  function secondaryFromSettings(settings) {
+    const main = goalFromSettings(settings);
+    const sec = normalizeTrainingGoal(settings && settings.secondaryGoal);
+    return main && sec && sec !== main ? sec : null;
   }
 
   function guidanceFor(focus) {
@@ -180,17 +221,36 @@
     return /squat|deadlift|lunge|leg|calf|hip thrust|step-up|rdl|glute/i.test(ex.name || ex.exerciseName || '');
   }
 
-  function rangeFor({ focus, repMin, repMax, exercise } = {}) {
-    const goal = guidanceFor(focus);
-    const exKey = goal ? repExceptionKey(exercise) : null;
+  /**
+   * Rep range, sets and rest for one exercise.
+   *  focus      main training goal (or a legacy focus name)
+   *  secondary  optional secondary goal; accessories use it, main lifts keep the main goal
+   * Exceptions (olympic, jumps, conditioning, core, carries) win over both goals.
+   * `driver` says which goal set the numbers: { kind: 'main'|'accessory'|'exception'|'default', goal, label }.
+   */
+  function rangeFor({ focus, secondary, repMin, repMax, exercise } = {}) {
+    const mainGoal = guidanceFor(focus);
+    const secGoal = mainGoal ? guidanceFor(secondary) : null;
+    const exKey = mainGoal ? repExceptionKey(exercise) : null;
     const exc = exKey ? REP_RANGE_EXCEPTIONS[exKey] : null;
+    const role = liftRole(exercise);
+    const useSecondary = !!(secGoal && secGoal.key !== mainGoal.key && !exc && role === 'accessory');
+    const goal = useSecondary ? secGoal : mainGoal;
     const base = exc ? { ...goal, low: exc.low, high: exc.high, bump: exc.bump, restSec: Math.max(goal.restSec, exc.minRestSec || 0) } : (goal || FOCUS_RANGES[focus] || FOCUS_RANGES.hypertrophy);
     const low = Number(repMin) > 0 ? Number(repMin) : base.low;
     const high = Number(repMax) >= low ? Number(repMax) : Math.max(low, base.high);
     const resolved = goal ? goal.key : (FOCUS_RANGES[focus] ? focus : 'hypertrophy');
+    const EXC_LABEL = { olympic: 'Olympic lift', plyometric: 'Jump/throw', conditioning: 'Conditioning', core: 'Core', carry: 'Carry' };
+    let driver;
+    if (!mainGoal) driver = { kind: 'default', goal: null, label: '' };
+    else if (exc) driver = { kind: 'exception', goal: mainGoal.key, label: `Own range: ${EXC_LABEL[exKey]}` };
+    else if (useSecondary) driver = { kind: 'accessory', goal: secGoal.key, label: `Accessory: ${secGoal.label}` };
+    else driver = { kind: 'main', goal: mainGoal.key, label: `${secGoal && role === 'accessory' ? 'Accessory' : 'Main'}: ${mainGoal.label}` };
     return {
       low, high, bump: base.bump, focus: resolved,
       goal: !!goal,
+      role,
+      driver,
       exception: exc ? exKey : null,
       exceptionWhy: exc ? exc.why : '',
       setsLow: goal ? goal.setsLow : undefined,
@@ -333,7 +393,7 @@
 
   return {
     SET_TYPES, FOCUS_RANGES, TRAINING_GOALS, TRAINING_GOAL_KEYS, GOAL_REP_RANGES, REP_RANGE_EXCEPTIONS, LB_PER_KG,
-    repExceptionKey, estimate1rm,
+    repExceptionKey, estimate1rm, MAIN_LIFTS, liftRole, secondaryFromSettings,
     setType, nextSetType, isWorking, workingSets, setLabels,
     e1rm, bestE1rm, volume, isLowerBody, rangeFor, roundLoad, displayLoad,
     normalizeTrainingGoal, goalFromSettings, guidanceFor,

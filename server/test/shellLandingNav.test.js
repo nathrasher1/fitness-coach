@@ -53,7 +53,7 @@ describe('logged-out landing page', () => {
 
 describe('grouped navigation', () => {
   const nav = html.slice(html.indexOf('id="main-nav"'), html.indexOf('</nav>', html.indexOf('id="main-nav"')));
-  const PANELS = ['dashboard', 'calendar', 'food', 'nutrition', 'recipes', 'body', 'workouts', 'goals', 'people', 'settings'];
+  const PANELS = ['dashboard', 'calendar', 'food', 'nutrition', 'body', 'workouts', 'goals', 'people', 'settings'];
   test('every section is reachable; Weight now lives inside Weight & body', () => {
     for (const p of PANELS) {
       assert.match(nav, new RegExp(`data-panel="${p}"`), p);
@@ -78,10 +78,24 @@ describe('grouped navigation', () => {
     const navJs = fs.readFileSync(path.join(__dirname, '../../client/nav.js'), 'utf8');
     assert.match(navJs, /weight: 'body'/);
   });
-  test('Log holds Diary, Food, Nutrition, Recipes, Weight & body; Train holds Workouts and Goals', () => {
+  test('Log holds Diary, Food, Nutrition, Weight & body; Train holds Workouts and Goals', () => {
     const groupOf = (p) => (nav.match(new RegExp(`data-panel="${p}"[^>]*data-group="([a-z]+)"`)) || nav.match(new RegExp(`data-group="([a-z]+)"[^>]*data-panel="${p}"`)) || [])[1];
-    for (const p of ['calendar', 'food', 'nutrition', 'recipes', 'body']) assert.strictEqual(groupOf(p), 'log', p);
+    for (const p of ['calendar', 'food', 'nutrition', 'body']) assert.strictEqual(groupOf(p), 'log', p);
     for (const p of ['workouts', 'goals']) assert.strictEqual(groupOf(p), 'train', p);
+  });
+  test('Recipes merged into Food as a segment; old #/recipes links open Food → Recipes', () => {
+    assert.doesNotMatch(nav, /data-panel="recipes"/);
+    assert.doesNotMatch(html, /<section id="recipes" class="panel/);
+    const food = html.slice(html.indexOf('<section id="food" class="panel'), html.indexOf('<section id="nutrition"'));
+    assert.match(food, /data-food-seg="log"/);
+    assert.match(food, /data-food-seg="recipes"/);
+    assert.match(food, /<div id="recipes" class="food-recipes"/);
+    for (const id of ['recipe-name', 'btn-save-recipe', 'my-recipes', 'public-recipes']) assert.match(food, new RegExp(`id="${id}"`), id);
+    const navJs = read('client/nav.js');
+    assert.match(navJs, /recipes: \{ panel: 'food', seg: 'recipes' \}/);
+    const app = read('client/app.js');
+    assert.match(app, /function showFoodSeg\(seg\)/);
+    assert.match(app, /if \(recipes\) loadRecipes\(\);/);
   });
   test('group toggles expose aria-expanded', () => {
     const toggles = nav.match(/<button[^>]*class="nav-group-toggle"[^>]*>/g) || [];

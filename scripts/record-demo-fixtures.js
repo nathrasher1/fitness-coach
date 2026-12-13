@@ -59,6 +59,14 @@ function scrub(v) {
   await page.evaluate(() => window.FCNav.open('food'));
   for (let i = 0; i < 3; i++) { await page.evaluate(() => typeof shiftLogDate === 'function' && shiftLogDate(-1)); await page.waitForTimeout(500); }
   for (const u of ['sam', 'riley', 'jordan']) { await page.evaluate((x) => { window.FCNav.open('people'); window.Social.openShared(x); }, u); await page.waitForTimeout(900); }
+  // Weekly report: this week and the two before it, for you and for each person who shares.
+  await page.evaluate(() => window.FCNav.open('coach'));
+  await page.waitForTimeout(900);
+  const sharers = await page.evaluate(() => ((window.Coach && window.Coach.data && window.Coach.data.clients) || []).map((c) => c.id));
+  for (const who of [null, ...sharers]) {
+    for (const offset of [0, -1, -2]) { await page.evaluate(([id, o]) => window.WeeklyReport.open({ userId: id, offset: o }), [who, offset]); await page.waitForTimeout(600); }
+  }
+  await page.evaluate(() => window.WeeklyReport.close());
   await browser.close();
   if (!user) { console.error('Did not see the signed-in user'); process.exit(1); }
   const out = { recordedToday: TODAY, note: 'Sample data from a local test account (scripts/seed-local-demo.js). Not real people.', user: { ...scrub(user), email: 'demo@example.test' }, routes };

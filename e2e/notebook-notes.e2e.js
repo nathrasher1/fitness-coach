@@ -126,12 +126,13 @@ async function adultFlow(browser, device, tag) {
   // The workout card links the guide from the 1RM line too.
   assert.ok(await page.$('.wx-card [data-1rm-guide]'));
 
-  // Library: placeholder for an exercise with no free photo.
+  // Library: exercises with no free photo now show a self-hosted illustration, labelled as one.
   await page.click('[data-ex-library]');
   await page.fill('#exi-search', 'landmine');
   await page.click('#exi-lib .exi-lib-item:not([hidden])');
-  await page.waitForSelector('#exi-sheet .exi-ph');
-  assert.match(await page.textContent('#exi-sheet'), /No photo yet/);
+  await page.waitForSelector('#exi-sheet .exi-pic-row img');
+  assert.match(await page.textContent('#exi-sheet'), /Illustration/);
+  assert.ok(!(await page.textContent('#exi-sheet')).includes('No photo yet'));
   await page.keyboard.press('Escape');
 
   // Plan day view rows have info buttons too.
@@ -141,10 +142,10 @@ async function adultFlow(browser, device, tag) {
   assert.ok(await page.isVisible('#weight-date'));
   if (tag === 'iphone') {
     const chips = await page.$$eval('#sub-nav .sub-chip', (els) => els.map((e) => e.textContent.trim()));
-    assert.deepEqual(chips, ['Diary', 'Food', 'Nutrition', 'Recipes', 'Weight & body']);
+    assert.deepEqual(chips, ['Diary', 'Food', 'Nutrition', 'Weight & body']);
   } else {
     const items = await page.$$eval('#ng-log-items button[data-panel]', (els) => els.filter((e) => !e.hidden).map((e) => e.textContent.trim()));
-    assert.deepEqual(items, ['Diary', 'Food', 'Nutrition', 'Recipes', 'Weight & body']);
+    assert.deepEqual(items, ['Diary', 'Food', 'Nutrition', 'Weight & body']);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, `nav-${tag}`);

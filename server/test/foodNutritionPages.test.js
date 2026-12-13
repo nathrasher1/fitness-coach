@@ -18,8 +18,7 @@ test('nav lists Nutrition immediately after Food, using those simple names', () 
   const nav = between(html, 'id="main-nav"', '</nav>');
   const food = nav.indexOf('data-panel="food"');
   const nutrition = nav.indexOf('data-panel="nutrition"');
-  const recipes = nav.indexOf('data-panel="recipes"');
-  assert.ok(food >= 0 && nutrition > food && recipes > nutrition);
+  assert.ok(food >= 0 && nutrition > food);
   assert.match(nav, />Food</);
   assert.match(nav, />Nutrition</);
   assert.doesNotMatch(nav, /Nutrient Dashboard|Food Log/);
@@ -51,7 +50,7 @@ test('Food page keeps logging tools and a compact calories/macros summary only',
 });
 
 test('Nutrition page shows day totals vs targets, v1 micros, and fat/omega-3, with a link back to Food', () => {
-  const nutrition = between(html, '<section id="nutrition"', '<section id="recipes"');
+  const nutrition = between(html, '<section id="nutrition"', '<section id="goals"');
   assert.match(nutrition, /id="nutrition-date"/);
   assert.match(nutrition, /id="nutrition-prev"/);
   assert.match(nutrition, /id="nutrition-next"/);

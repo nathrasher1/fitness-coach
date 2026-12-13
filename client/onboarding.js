@@ -1,4 +1,4 @@
-// Day-one setup: goal → training days → sport (optional) → current weight.
+// Day-one setup: goal → training days → lifting goals (optional) → sport (optional) → current weight.
 // Shown after sign-up, or once when key fields are missing. Saves through
 // POST /api/onboarding (server applies the under-18 rules), then fills Home with
 // a starter plan. "Skip for now" never asks again; everything stays editable later.
@@ -7,7 +7,7 @@
   if (!sheet) return;
   const h = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SPORTS = ['Running', 'Soccer', 'Basketball', 'Wrestling', 'Swimming', 'Powerlifting', 'Football', 'Baseball', 'Volleyball', 'Track and field', 'Cycling', 'Tennis', 'Brazilian jiu-jitsu', 'Hockey', 'Lacrosse', 'CrossFit', 'Rowing', 'Triathlon'];
-  const STEPS = ['goal', 'days', 'sport', 'weight'];
+  const STEPS = ['goal', 'days', 'training', 'sport', 'weight'];
   let st = null;
   let step = 0;
   let answers = {};
@@ -29,6 +29,21 @@
       return `<h2 class="ob-q" id="ob-title">How many days a week do you train?</h2>
         <p class="hint">Count lifting, practices, and classes. Rest days are planned, so they never break your streak.</p>
         <div class="ob-days" role="radiogroup" aria-labelledby="ob-title">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" role="radio" class="ob-day${d === n ? ' on' : ''}" aria-checked="${d === n}" aria-label="${n} day${n === 1 ? '' : 's'} a week" data-days="${n}">${n}</button>`).join('')}</div>`;
+    }
+    if (key === 'training') {
+      const P = window.Progression;
+      const keys = P ? P.TRAINING_GOAL_KEYS : [];
+      const lab = (k) => (P && P.TRAINING_GOALS[k] ? P.TRAINING_GOALS[k] : { label: k, repLabel: '' });
+      const main = answers.trainingGoal || '';
+      const sec = answers.secondaryGoal || '';
+      const opt = (attr, val, on, label, sub, disabled) => `<button type="button" role="radio" class="ob-opt ob-opt-sm${on ? ' on' : ''}" aria-checked="${on}" ${attr}="${h(val)}"${disabled ? ' disabled' : ''}>${h(label)}${sub ? `<small>${h(sub)}</small>` : ''}</button>`;
+      return `<h2 class="ob-q" id="ob-title">How do you want to lift? <span class="ob-opt-tag">Optional</span></h2>
+        <p class="hint">Sets the rep ranges in your workouts. You can change this anytime on Goals.</p>
+        <h3 class="section-label" id="ob-tg-label">Main goal <small>(big lifts)</small></h3>
+        <div class="ob-options ob-options-grid" role="radiogroup" aria-labelledby="ob-tg-label">${opt('data-tgoal', '', !main, 'Not set', 'Keep defaults')}${keys.map((k) => opt('data-tgoal', k, main === k, lab(k).label, lab(k).repLabel)).join('')}</div>
+        <h3 class="section-label" id="ob-sg-label">Secondary goal <small>(accessories)</small></h3>
+        <div class="ob-options ob-options-grid" role="radiogroup" aria-labelledby="ob-sg-label">${opt('data-sgoal', '', !sec, 'None', 'Same as main')}${keys.map((k) => opt('data-sgoal', k, sec === k, lab(k).label, lab(k).repLabel, !main || k === main)).join('')}</div>
+        <p class="hint">${main ? 'Squats, deadlifts, presses, rows, and pull-ups follow the main goal. Machines, dumbbell, and cable work follow the secondary goal.' : 'Pick a main goal first to add a secondary one.'}</p>`;
     }
     if (key === 'sport') {
       return `<h2 class="ob-q" id="ob-title">Do you play a sport? <span class="ob-opt-tag">Optional</span></h2>
@@ -102,7 +117,7 @@
     const btn = sheet.querySelector('[data-ob-next]');
     btn.disabled = true;
     try {
-      await api('/onboarding', { method: 'POST', body: JSON.stringify({ goal: answers.goal || '', daysPerWeek: answers.daysPerWeek || 3, sport: answers.sport || '', weightLbs: answers.weightLbs, heightCm: answers.heightCm || '' }) });
+      await api('/onboarding', { method: 'POST', body: JSON.stringify({ goal: answers.goal || '', daysPerWeek: answers.daysPerWeek || 3, trainingGoal: answers.trainingGoal || '', secondaryGoal: answers.secondaryGoal || '', sport: answers.sport || '', weightLbs: answers.weightLbs, heightCm: answers.heightCm || '' }) });
       close();
       toast("You're set. Here's your starter plan.");
       if (typeof loadDashboard === 'function') loadDashboard();
@@ -120,6 +135,10 @@
     if (g) { answers.goal = g.dataset.goal; render(); return; }
     const d = e.target.closest('[data-days]');
     if (d) { answers.daysPerWeek = Number(d.dataset.days); render(); return; }
+    const tg = e.target.closest('[data-tgoal]');
+    if (tg) { answers.trainingGoal = tg.dataset.tgoal; if (!answers.trainingGoal || answers.secondaryGoal === answers.trainingGoal) answers.secondaryGoal = ''; render(); return; }
+    const sg = e.target.closest('[data-sgoal]');
+    if (sg && !sg.disabled) { answers.secondaryGoal = sg.dataset.sgoal; render(); return; }
     const sp = e.target.closest('[data-sport]');
     if (sp) { answers.sport = sp.dataset.sport; render(); return; }
     if (e.target.closest('[data-ob-back]')) { saveInputs(); step = Math.max(0, step - 1); render(); return; }
@@ -154,7 +173,7 @@
   function open(status) {
     st = status;
     step = 0;
-    answers = { goal: status.values.goal || '', daysPerWeek: status.values.daysPerWeek || 3, sport: status.values.sport || '', weightLbs: status.values.weightLbs || null, heightCm: status.values.heightCm || null };
+    answers = { goal: status.values.goal || '', daysPerWeek: status.values.daysPerWeek || 3, sport: status.values.sport || '', trainingGoal: status.values.trainingGoal || '', secondaryGoal: status.values.secondaryGoal || '', weightLbs: status.values.weightLbs || null, heightCm: status.values.heightCm || null };
     opener = document.activeElement;
     sheet.hidden = false;
     document.body.classList.add('sheet-open');

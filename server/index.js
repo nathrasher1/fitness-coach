@@ -95,6 +95,7 @@ app.use('/api/events', require('./routes/events'));
 app.use('/api/readiness', require('./routes/readiness'));
 app.use('/api/onboarding', require('./routes/onboarding'));
 app.use('/api/coach', require('./routes/coach'));
+app.use('/api/reports', require('./routes/reports'));
 
 // Unknown API paths are JSON 404s, not the HTML shell.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

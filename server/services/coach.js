@@ -167,4 +167,37 @@ async function coachView(viewer, today, deps = defaultDeps()) {
   return out;
 }
 
-module.exports = { allowedStats, summarizeClient, weightSummary, readinessScore, coachView, defaultDeps, WINDOW_DAYS, READINESS_DAYS, MAX_CLIENTS };
+// Weekly report sections a share allows (same permissions as the summary card):
+//   prs, volume, workouts -> workouts; streak -> workouts + profile streak toggle;
+//   bodyweight -> weight (teens: also their body-sharing switch); nutrition -> food.
+function reportSections({ permissions, group, profileVisibility, teenSharesBody }) {
+  const a = allowedStats({ permissions, group, profileVisibility, teenSharesBody });
+  const p = permissions || {};
+  const out = [];
+  if (a.workouts) out.push('prs', 'volume', 'workouts');
+  if (a.streak) out.push('streak');
+  if (a.weight) out.push('bodyweight');
+  if (p.food === true) out.push('nutrition');
+  return out;
+}
+
+// One person's weekly report for the coach view. Read-only. Returns null when the viewer may
+// not see this person at all (no share, blocked, paused by the age rules, or no permissions).
+async function coachWeek(viewer, ownerId, today, { offset = 0 } = {}, deps = defaultDeps()) {
+  if (!ownerId || same(ownerId, viewer)) return null;
+  const [rows, blockedList] = await Promise.all([deps.receivedShares(viewer), deps.blockedIds(viewer)]);
+  if ((blockedList || []).map(String).includes(String(ownerId))) return null;
+  const r = (rows || []).find((x) => x && x.owner && same(x.owner._id, ownerId) && permsOf(x.permissions).length);
+  if (!r) return null;
+  if (!(await deps.canConnect(viewer, ownerId, today))) return null;
+  const [group, prof] = await Promise.all([deps.groupOf(ownerId, today), deps.profile(ownerId)]);
+  const p = r.permissions || {};
+  const teen = group === 'teen';
+  const teenSharesBody = teen && p.weight === true ? await deps.teenSharesBody(ownerId) : false;
+  const sections = reportSections({ permissions: p, group, profileVisibility: prof && prof.visibility, teenSharesBody });
+  if (!sections.length) return null;
+  const report = await (deps.weeklyReport || require('./weeklyReport').weeklyReport)(ownerId, today, { sections, offset, teen });
+  return { person: deps.personCard(r.owner, prof), factsOnly: teen, readOnly: true, report };
+}
+
+module.exports = { reportSections, coachWeek, allowedStats, summarizeClient, weightSummary, readinessScore, coachView, defaultDeps, WINDOW_DAYS, READINESS_DAYS, MAX_CLIENTS };

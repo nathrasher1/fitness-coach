@@ -235,7 +235,6 @@
         <button type="button" data-panel="calendar" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-diary"/></svg><span class="nav-label">Diary</span></button>
         <button type="button" data-panel="food" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-food"/></svg><span class="nav-label">Food</span></button>
         <button type="button" data-panel="nutrition" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-nutrition"/></svg><span class="nav-label">Nutrition</span></button>
-        <button type="button" data-panel="recipes" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-recipes"/></svg><span class="nav-label">Recipes</span></button>
         <button type="button" data-panel="body" data-group="log"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-weight"/></svg><span class="nav-label">Weight &amp; body</span></button>
         </div>
       </div>
@@ -278,6 +277,7 @@
           <p class="hint card-intro" id="starter-intro">Based on your setup. It updates as you log.</p>
           <div id="starter-body"></div>
         </div>
+        <div class="card week-card" id="week-card" hidden aria-live="polite"></div>
         <div class="card">
           <h2>Overview</h2>
           <div class="period-tabs" id="avg-period-tabs">
@@ -630,6 +630,10 @@
 
       <!-- FOOD -->
       <section id="food" class="panel">
+        <div class="seg-tabs food-seg-tabs" role="tablist" aria-label="Food">
+          <button type="button" role="tab" id="food-seg-log" class="seg-tab active" aria-selected="true" aria-controls="food" data-food-seg="log">Log</button>
+          <button type="button" role="tab" id="food-seg-recipes" class="seg-tab" aria-selected="false" aria-controls="recipes" data-food-seg="recipes">Recipes</button>
+        </div>
         <div class="diary-toolbar">
           <button type="button" class="btn btn-secondary btn-sm" id="food-prev" aria-label="Previous day">‹</button>
           <input type="date" id="food-date" />
@@ -891,6 +895,56 @@
             </div>
           </div>
         </div>
+        <!-- RECIPES (a segment of Food; old #/recipes links open it) -->
+        <div id="recipes" class="food-recipes" role="tabpanel" aria-labelledby="food-seg-recipes">
+          <div class="card">
+            <h2 id="recipe-form-title">New Recipe</h2>
+            <p class="hint">Build a recipe from foods already in the app. One serving below is what gets logged.</p>
+            <div class="grid-2">
+              <div class="form-row">
+                <label for="recipe-name">Name</label>
+                <input type="text" id="recipe-name" placeholder="e.g. Turkey chili" />
+              </div>
+              <div class="form-row">
+                <label for="recipe-servings">Servings this recipe makes</label>
+                <input type="number" id="recipe-servings" min="0.25" step="1" value="1" />
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="check-line">
+                <input type="checkbox" id="recipe-public" />
+                <span>Make this recipe public (other accounts can find and log it)</span>
+              </label>
+            </div>
+            <div class="form-row">
+              <label for="recipe-food-search">Add ingredient</label>
+              <input type="text" id="recipe-food-search" placeholder="Search foods already in the app…" autocomplete="off" />
+              <div id="recipe-food-results" class="search-results"></div>
+            </div>
+            <div id="recipe-ingredient-editor" style="display:none" class="form-row">
+              <div id="recipe-ingredient-name" class="selected-food"></div>
+              <div class="serving-input-row" style="margin-top:8px">
+                <input type="number" id="recipe-ingredient-amount" min="0.01" step="1" value="100" />
+                <select id="recipe-ingredient-unit" class="serving-unit-select"></select>
+                <button type="button" class="btn btn-secondary" id="btn-add-ingredient">Add</button>
+              </div>
+            </div>
+            <div id="recipe-draft-list"></div>
+            <div id="recipe-draft-totals" class="hint" style="margin:8px 0 12px"></div>
+            <button class="btn btn-primary btn-block" id="btn-save-recipe">Save Recipe</button>
+            <button class="btn btn-ghost btn-block" id="btn-cancel-recipe" style="display:none;margin-top:8px">Cancel edit</button>
+          </div>
+
+          <div class="card">
+            <h2>My Recipes</h2>
+            <div id="my-recipes"></div>
+          </div>
+
+          <div class="card">
+            <h2>Public Recipes</h2>
+            <div id="public-recipes"></div>
+          </div>
+        </div>
       </section>
 
       <!-- NUTRITION -->
@@ -933,56 +987,6 @@
         </div>
       </section>
 
-      <!-- RECIPES -->
-      <section id="recipes" class="panel">
-        <div class="card">
-          <h2 id="recipe-form-title">New Recipe</h2>
-          <p class="hint">Build a recipe from foods already in the app. One serving below is what gets logged.</p>
-          <div class="grid-2">
-            <div class="form-row">
-              <label for="recipe-name">Name</label>
-              <input type="text" id="recipe-name" placeholder="e.g. Turkey chili" />
-            </div>
-            <div class="form-row">
-              <label for="recipe-servings">Servings this recipe makes</label>
-              <input type="number" id="recipe-servings" min="0.25" step="1" value="1" />
-            </div>
-          </div>
-          <div class="form-row">
-            <label class="check-line">
-              <input type="checkbox" id="recipe-public" />
-              <span>Make this recipe public (other accounts can find and log it)</span>
-            </label>
-          </div>
-          <div class="form-row">
-            <label for="recipe-food-search">Add ingredient</label>
-            <input type="text" id="recipe-food-search" placeholder="Search foods already in the app…" autocomplete="off" />
-            <div id="recipe-food-results" class="search-results"></div>
-          </div>
-          <div id="recipe-ingredient-editor" style="display:none" class="form-row">
-            <div id="recipe-ingredient-name" class="selected-food"></div>
-            <div class="serving-input-row" style="margin-top:8px">
-              <input type="number" id="recipe-ingredient-amount" min="0.01" step="1" value="100" />
-              <select id="recipe-ingredient-unit" class="serving-unit-select"></select>
-              <button type="button" class="btn btn-secondary" id="btn-add-ingredient">Add</button>
-            </div>
-          </div>
-          <div id="recipe-draft-list"></div>
-          <div id="recipe-draft-totals" class="hint" style="margin:8px 0 12px"></div>
-          <button class="btn btn-primary btn-block" id="btn-save-recipe">Save Recipe</button>
-          <button class="btn btn-ghost btn-block" id="btn-cancel-recipe" style="display:none;margin-top:8px">Cancel edit</button>
-        </div>
-
-        <div class="card">
-          <h2>My Recipes</h2>
-          <div id="my-recipes"></div>
-        </div>
-
-        <div class="card">
-          <h2>Public Recipes</h2>
-          <div id="public-recipes"></div>
-        </div>
-      </section>
 
       <!-- GOALS -->
       <section id="goals" class="panel">
@@ -1024,6 +1028,9 @@
           <div id="goal-training-focus" class="check-grid" role="radiogroup" aria-labelledby="training-goal-intro"></div>
           <p class="hint" id="training-goal-hint"></p>
           <p class="hint" id="training-goal-ranges"></p>
+          <h3 class="section-label" id="goal-secondary-label">Secondary goal <small>(accessories)</small></h3>
+          <div id="goal-secondary-goal" class="check-grid" role="radiogroup" aria-labelledby="goal-secondary-label"></div>
+          <p class="hint secondary-goal-hint"></p>
         </div>
       </section>
 
@@ -1122,6 +1129,9 @@
             <h3 class="section-label" id="training-focus-label">Training goal</h3>
             <p class="hint section-hint">Same control as on the Goals page. Choosing one updates suggested rep ranges, sets, and rest.</p>
             <div id="training-focus" class="check-grid" role="radiogroup" aria-labelledby="training-focus-label"></div>
+            <h3 class="section-label" id="secondary-goal-label">Secondary goal <small>(accessories)</small></h3>
+            <div id="secondary-goal" class="check-grid" role="radiogroup" aria-labelledby="secondary-goal-label"></div>
+            <p class="hint secondary-goal-hint"></p>
           </div>
           <div class="card-actions">
             <button class="btn btn-primary" id="btn-save-settings">Save settings</button>
@@ -1444,5 +1454,6 @@
   <script src="landing.js"></script>
   <script src="onboarding.js"></script>
   <script src="coach.js"></script>
+  <script src="weeklyReport.js"></script>
 </body>
 </html>

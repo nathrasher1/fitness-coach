@@ -98,7 +98,15 @@
     const title = card ? card.name : String(name || 'Exercise');
     const img = G.imagesFor(name);
     const pics = img
-      ? `<figure class="exi-pics"><div class="exi-pic-row"><div class="exi-pic"><img src="${h(img.src[0])}" alt="${h(title)}: position 1" loading="lazy" decoding="async" width="480" height="320" /><span>1</span></div><div class="exi-pic"><img src="${h(img.src[1])}" alt="${h(title)}: position 2" loading="lazy" decoding="async" width="480" height="320" /><span>2</span></div></div>${img.match === 'similar' ? '<figcaption class="hint">Similar exercise shown. The steps below are for this exact exercise.</figcaption>' : ''}</figure>`
+      ? (() => {
+        const single = img.src.length === 1;
+        const tiles = img.src.map((src, i) => `<div class="exi-pic"><img src="${h(src)}" alt="${h(title)}${single ? (img.illustration ? ' (illustration)' : '') : `: position ${i + 1}`}" loading="lazy" decoding="async" width="480" height="${single && img.illustration ? 360 : 320}" />${single ? '' : `<span>${i + 1}</span>`}</div>`).join('');
+        const caps = [];
+        if (img.illustration) caps.push('<figcaption class="exi-cap exi-cap-ill">Illustration</figcaption>');
+        if (img.match === 'similar') caps.push('<figcaption class="hint">Similar exercise shown. The steps below are for this exact exercise.</figcaption>');
+        if (img.credit && !img.illustration) caps.push(`<figcaption class="exi-cap">Photo: ${h(img.credit)}. <a href="/credits.html" target="_blank" rel="noopener">Credits</a></figcaption>`);
+        return `<figure class="exi-pics"><div class="exi-pic-row${single ? ' single' : ''}">${tiles}</div>${caps.join('')}</figure>`;
+      })()
       : placeholder(title, equipment);
     const muscles = (opts.muscles && opts.muscles.length ? opts.muscles : meta.muscles) || [];
     const body = card
@@ -117,7 +125,7 @@
       ${opts.range ? `<p class="exi-range"><strong>Your target:</strong> ${h(opts.range)}</p>` : ''}
       ${body}
       ${card && HEAVY.test(title) && !isTeen() ? '<p class="exi-1rm-link"><button type="button" class="btn btn-ghost btn-sm" data-1rm-guide>Testing your max? Read the safe 1RM guide ›</button></p>' : ''}
-      <p class="hint exi-foot">Stop if you feel sharp or joint pain, dizziness, numbness, or tingling. This is general guidance, not medical advice.${img ? ' Photos: <a href="/credits.html" target="_blank" rel="noopener">Free Exercise DB</a> (public domain).' : ''}</p>`);
+      <p class="hint exi-foot">Stop if you feel sharp or joint pain, dizziness, numbness, or tingling. This is general guidance, not medical advice.${img && !img.credit ? ' Photos: <a href="/credits.html" target="_blank" rel="noopener">Free Exercise DB</a> (public domain).' : ''}</p>`);
   }
 
   // ---------- library ----------
