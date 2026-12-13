@@ -65,7 +65,10 @@
       <div class="coach-stats">${weight}${training}${streak}${ev}${ready}</div>
       <footer class="coach-foot">
         <span class="hint">Shares: ${h(c.permissions.join(', ') || 'nothing')}</span>
-        <button type="button" class="btn btn-ghost-outline btn-sm" data-coach-open="${h(c.username)}">Open shared view</button>
+        <span class="coach-actions">
+          ${c.training || c.streak || c.weight || (c.permissions || []).includes('food') ? `<button type="button" class="btn btn-secondary btn-sm" data-coach-week="${h(c.id)}" data-coach-name="${h(c.displayName)}">Weekly report</button>` : ''}
+          <button type="button" class="btn btn-ghost-outline btn-sm" data-coach-open="${h(c.username)}">Open shared view</button>
+        </span>
       </footer>
     </article>`;
   }
@@ -89,6 +92,8 @@
   }
 
   list.addEventListener('click', (e) => {
+    const wk = e.target.closest('[data-coach-week]');
+    if (wk && window.WeeklyReport) { window.WeeklyReport.open({ userId: wk.dataset.coachWeek, name: wk.dataset.coachName }); return; }
     const b = e.target.closest('[data-coach-open]');
     if (!b || !window.Social) return;
     if (window.FCNav) window.FCNav.open('people');

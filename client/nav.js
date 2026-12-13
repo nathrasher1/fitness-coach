@@ -21,7 +21,18 @@
   const visiblePanels = (group) => [...nav.querySelectorAll(`button[data-panel][data-group="${group}"]`)].filter((b) => !b.hidden);
   const labelOf = (b) => (b.querySelector('.nav-label') || b).textContent.trim();
 
+  // Sections that now live inside another page as a segment (old links keep working).
+  const SEGMENTS = { recipes: { panel: 'food', seg: 'recipes' } };
+
   function open(panel) {
+    const segOf = SEGMENTS[panel];
+    if (segOf) {
+      const host = panelBtn(segOf.panel);
+      if (!host || host.hidden) return false;
+      host.dataset.nextSeg = segOf.seg;
+      host.click();
+      return true;
+    }
     const b = panelBtn(panel);
     if (b && !b.hidden) { b.click(); return true; }
     return false;
@@ -63,7 +74,8 @@
     });
     renderSubNav(group, panel);
     if (location.pathname === '/' || location.pathname === '/index.html') {
-      const slug = '#/' + (SLUGS[panel] || panel);
+      const segPanel = panel === 'food' && document.getElementById('food')?.classList.contains('seg-recipes') ? 'recipes' : panel;
+      const slug = '#/' + (SLUGS[segPanel] || segPanel);
       if (location.hash !== slug) history.replaceState(null, '', slug);
     }
   }

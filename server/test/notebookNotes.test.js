@@ -65,18 +65,18 @@ test('no goal set keeps the old defaults, and explicit routine numbers still win
 });
 
 test('plan generation and load suggestions apply goal ranges per exercise', () => {
-  assert.match(workouts, /function goalReps\(doc, defaults\)/);
+  assert.match(workouts, /function goalReps\(doc, defaults, name\)/);
   assert.match(workouts, /focus: range\.goal \? range\.focus : null/);
   assert.match(workouts, /exercise: exLib/);
-  assert.match(app, /exercise: info \}\)/);
+  assert.match(app, /secondary: woSecondary\(\), repMin, repMax, exercise: info \}\)/);
   assert.match(app, /class="wx-range"/);
   assert.match(html, /id="training-goal-ranges"/);
 });
 
-test('secondary goal hook exists in the data model but is unused', () => {
+test('secondary goal is stored on Settings (default none)', () => {
   const Settings = require('../models/Settings');
   assert.ok(Settings.schema.path('secondaryGoal'));
-  assert.doesNotMatch(app, /secondaryGoal/);
+  assert.equal(Settings.schema.path('secondaryGoal').defaultValue, null);
 });
 
 // ---------- 2. Fitness-only interests ----------
@@ -113,14 +113,14 @@ test('every mapped picture is self-hosted, small, and from the public-domain sou
       assert.ok(fs.statSync(f).size < 60 * 1024, `${f} is too big`);
     }
   }
-  assert.deepEqual(M.IMAGES, SRC.map, 'run node scripts/build-exercise-images.js');
+  for (const [name, [id, match]] of Object.entries(SRC.map)) assert.deepEqual(M.IMAGES[name].slice(0, 2), [id, match], 'run node scripts/build-exercise-images.js');
   assert.ok(!/https?:\/\/(raw\.githubusercontent|wger)/.test(info + app), 'no hotlinked pictures');
   assert.match(read('client/credits.html'), /Unlicense/);
   assert.match(html, /credits\.html/);
 });
 
-test('exercises without a free picture get a clean placeholder', () => {
-  assert.equal(G.imagesFor('Landmine Press'), null);
+test('exercises without any picture still get a clean placeholder', () => {
+  assert.equal(G.imagesFor('My Custom Exercise'), null);
   assert.match(info, /function placeholder\(/);
   assert.match(info, /No photo yet/);
 });

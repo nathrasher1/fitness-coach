@@ -8,9 +8,10 @@ const settingsSchema = new mongoose.Schema({
   lengthUnit: { type: String, enum: ['cm', 'in'], default: 'in' },
   theme: { type: String, default: 'sage' },
   trainingFocus: [{ type: String }],
-  // Hook for secondary / tertiary training goals (owner is still deciding how they work).
-  // Not read or written anywhere yet; the primary goal is still trainingFocus[0].
-  secondaryGoal: { type: String, default: undefined },
+  // Optional secondary training goal (power | strength | hypertrophy | endurance), null = none.
+  // Main lifts follow the main goal (trainingFocus[0]); accessories follow this one.
+  // See MAIN_LIFTS / liftRole in client/lib/progression.js. Never equal to the main goal.
+  secondaryGoal: { type: String, default: null },
   interests: [{ type: String }],
   // Per-exercise rest timer in seconds, keyed by exercise id (or name for custom entries)
   restTimers: { type: Map, of: Number, default: undefined },
@@ -47,6 +48,8 @@ const settingsSchema = new mongoose.Schema({
     completedAt: { type: Date },
     skippedAt: { type: Date }
   },
+  // First day of the week for the weekly report: 0 = Sunday … 6 = Saturday (default Monday).
+  weekStartsOn: { type: Number, min: 0, max: 6, default: 1 },
   favoriteFoodIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Food' }],
   updatedAt: { type: Date, default: Date.now }
 });

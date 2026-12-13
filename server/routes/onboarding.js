@@ -10,6 +10,7 @@ const { requireAuth } = require('../middleware/auth');
 const { localToday } = require('../services/dates');
 const { userGroup } = require('../services/age');
 const O = require('../services/onboarding');
+const P = require('../../client/lib/progression');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -43,6 +44,8 @@ async function status(req) {
       goal: (about && about.goal) || '',
       daysPerWeek: ob.daysPerWeek || (settings && settings.restDaysPerWeek != null ? 7 - settings.restDaysPerWeek : null),
       sport: ob.sport || '',
+      trainingGoal: P.goalFromSettings(settings) || '',
+      secondaryGoal: P.secondaryFromSettings(settings) || '',
       weightLbs: latest ? latest.weight : null,
       heightCm: (about && about.heightCm) || (user && user.heightCm) || null
     }
@@ -84,6 +87,8 @@ router.post('/', async (req, res) => {
       const hasWeekdays = settings.trainingDays && settings.trainingDays.length;
       if (!hasWeekdays && settings.restDaysPerWeek == null) settings.restDaysPerWeek = Math.max(0, Math.min(6, 7 - v.daysPerWeek));
     }
+    if (v.trainingGoal != null) settings.trainingFocus = v.trainingGoal ? [v.trainingGoal] : [];
+    if (v.secondaryGoal !== undefined) settings.secondaryGoal = v.secondaryGoal;
     if (v.sport != null) {
       ob.sport = v.sport;
       if (v.sport) {

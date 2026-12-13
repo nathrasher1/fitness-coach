@@ -6,6 +6,7 @@
 // with no calorie target and no deficit wording.
 const AY = require('../../client/lib/aboutYou');
 const { targetPolicy } = require('./recommendations');
+const P = require('../../client/lib/progression');
 
 const GOAL_KEYS = AY.GOALS.map((g) => g[0]);
 
@@ -35,6 +36,22 @@ function normalize(body, group) {
     if (!(Number.isInteger(d) && d >= 1 && d <= 7)) return { error: 'Training days must be 1–7' };
     out.daysPerWeek = d;
   }
+  // Optional training goals (rep ranges). Secondary drives accessories and must differ from main.
+  if (b.trainingGoal != null) {
+    if (b.trainingGoal === '') out.trainingGoal = '';
+    else {
+      const t = P.normalizeTrainingGoal(b.trainingGoal);
+      if (!t) return { error: 'Pick a training goal' };
+      out.trainingGoal = t;
+    }
+  }
+  if (b.secondaryGoal != null && b.secondaryGoal !== '' && b.secondaryGoal !== 'none') {
+    const sg = P.normalizeTrainingGoal(b.secondaryGoal);
+    if (!sg) return { error: 'Pick a secondary goal' };
+    if (!out.trainingGoal) return { error: 'Pick a main training goal before a secondary goal' };
+    if (sg === out.trainingGoal) return { error: 'Secondary goal must be different from your main goal' };
+    out.secondaryGoal = sg;
+  } else if (b.secondaryGoal != null) out.secondaryGoal = null;
   if (b.sport != null) {
     const s = String(b.sport).trim().replace(/\s+/g, ' ').slice(0, 60);
     out.sport = s;

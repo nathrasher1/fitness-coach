@@ -878,7 +878,10 @@
   function imagesFor(name) {
     const m = IMAGES[canonical(name)];
     if (!m) return null;
-    return { src: [`/img/exercises/${m[0]}-0.webp`, `/img/exercises/${m[0]}-1.webp`], match: m[1], sourceId: m[0] };
+    const count = m[2] || 2;
+    const src = [];
+    for (let i = 0; i < count; i++) src.push(`/img/exercises/${m[0]}-${i}.webp`);
+    return { src, match: m[1], sourceId: m[0], credit: m[3] || '', illustration: m[1] === 'illustration' };
   }
   function metaFor(name) {
     const m = META[canonical(name)];

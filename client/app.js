@@ -195,13 +195,14 @@ document.getElementById('main-nav').addEventListener('click', (e) => {
   document.getElementById(btn.dataset.panel).classList.add('active');
 
   if (btn.dataset.panel === 'food') {
+    showFoodSeg(btn.dataset.nextSeg || 'log');
+    delete btn.dataset.nextSeg;
     loadFoodLog();
     loadQuickAdd();
   }
   if (btn.dataset.panel === 'nutrition') {
     loadNutrition();
   }
-  if (btn.dataset.panel === 'recipes') loadRecipes();
   if (btn.dataset.panel === 'goals') loadGoal();
   if (btn.dataset.panel === 'calendar') loadCalendar();
   if (btn.dataset.panel === 'workouts') {
@@ -488,7 +489,23 @@ function renderTrainingFocus() {
   const goalsBox = document.getElementById('goal-training-focus');
   if (settingsBox) settingsBox.innerHTML = tiles('training-goal-settings');
   if (goalsBox) goalsBox.innerHTML = tiles('training-goal-goals');
+  // Secondary goal (accessories). None by default; can't match the main goal.
+  const sec = currentSecondaryGoal();
+  const secTiles = (name) => [{ key: '', label: 'None', hint: 'Same as main' }].concat(TRAINING_GOAL_OPTIONS.filter((o) => o.key)).map((item) => {
+    const disabled = item.key && (!selected || item.key === selected);
+    return `<label class="check-tile${disabled ? ' is-disabled' : ''}">
+      <input type="radio" class="sec-check" name="${name}" value="${item.key}" ${sec === item.key ? 'checked' : ''} ${disabled ? 'disabled' : ''} /><span>${item.label}<small class="focus-reps">${item.key === selected && item.key ? 'Main goal' : item.hint}</small></span>
+    </label>`;
+  }).join('');
+  ['secondary-goal', 'goal-secondary-goal'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = secTiles(i ? 'secondary-goal-goals' : 'secondary-goal-settings');
+  });
   updateTrainingGoalHint();
+}
+
+function currentSecondaryGoal() {
+  return (window.Progression && window.Progression.secondaryFromSettings(settings)) || '';
 }
 
 function selectedFocus() {
@@ -505,9 +522,16 @@ function updateTrainingGoalHint() {
     : 'No training goal selected. Suggestions keep the current default ranges.';
   const listEl = document.getElementById('training-goal-ranges');
   if (listEl) listEl.textContent = currentTrainingGoal() ? 'Olympic lifts, jumps, conditioning, core, and carries keep their own ranges. Tap ⓘ on any exercise to see its target.' : '';
+  const sec = window.Progression.guidanceFor(currentSecondaryGoal());
+  const main = currentTrainingGoal();
+  document.querySelectorAll('.secondary-goal-hint').forEach((el) => {
+    el.textContent = !main ? 'Pick a main goal first to add a secondary goal.'
+      : sec ? `Main lifts (squats, deadlifts, bench, overhead press, rows, pull-ups) follow ${window.Progression.TRAINING_GOALS[main].label}. Accessories (machines, dumbbell, cable, and isolation work) follow ${sec.label}: ${sec.summary.replace(' on most exercises', '')}.`
+        : 'Optional. With one set, accessories (machines, dumbbell, cable, and isolation work) use it while your main lifts keep the main goal.';
+  });
 }
 
-async function persistTrainingFocus(values, { toastMsg } = {}) {
+async function persistTrainingFocus(values, { toastMsg, secondary } = {}) {
   const current = settings || {};
   settings = await api('/settings', {
     method: 'PUT',
@@ -518,7 +542,8 @@ async function persistTrainingFocus(values, { toastMsg } = {}) {
       lengthUnit: current.lengthUnit || document.getElementById('length-unit')?.value || 'in',
       theme: current.theme || document.getElementById('theme-pref')?.value || 'sage',
       interests: current.interests || selectedInterests(),
-      trainingFocus: Array.isArray(values) ? values : selectedFocus()
+      trainingFocus: Array.isArray(values) ? values : selectedFocus(),
+      ...(secondary !== undefined ? { secondaryGoal: secondary || null } : {})
     })
   });
   renderTrainingFocus();
@@ -526,10 +551,14 @@ async function persistTrainingFocus(values, { toastMsg } = {}) {
 }
 
 document.addEventListener('change', async (e) => {
-  if (!e.target || !e.target.classList || !e.target.classList.contains('focus-check')) return;
+  if (!e.target || !e.target.classList) return;
+  const isMain = e.target.classList.contains('focus-check');
+  const isSec = e.target.classList.contains('sec-check');
+  if (!isMain && !isSec) return;
   const value = e.target.value || '';
   try {
-    await persistTrainingFocus(value ? [value] : [], { toastMsg: value ? 'Training goal saved' : 'Training goal cleared' });
+    if (isMain) await persistTrainingFocus(value ? [value] : [], { toastMsg: value ? 'Training goal saved' : 'Training goal cleared' });
+    else await persistTrainingFocus(currentTrainingGoal() ? [currentTrainingGoal()] : [], { secondary: value, toastMsg: value ? 'Secondary goal saved' : 'Secondary goal cleared' });
     if (typeof renderRecommendedLifts === 'function') renderRecommendedLifts();
     if (typeof loadPlans === 'function') loadPlans();
     if (typeof renderDayView === 'function' && typeof woDayView !== 'undefined' && woDayView) renderDayView();
@@ -716,6 +745,7 @@ async function loadDashboard() {
   loadActivity();
   loadActiveRoutineCard();
   if (window.Events) window.Events.refreshHome();
+  if (window.WeeklyReport) window.WeeklyReport.loadCard();
   try {
     const data = await api(`/dashboard?days=${currentPeriodDays}`);
     const statsEl = document.getElementById('overview-stats');
@@ -1910,9 +1940,32 @@ function setLogDate(date, { reload = true } = {}) {
 }
 
 function openPanel(name) {
+  if (name === 'recipes' && window.FCNav) { window.FCNav.open('recipes'); return; }
   const btn = document.querySelector(`#main-nav button[data-panel="${name}"]`);
   if (btn) btn.click();
 }
+
+// Food has two segments: Log (the food diary) and Recipes (was its own page).
+function showFoodSeg(seg) {
+  const food = document.getElementById('food');
+  if (!food) return;
+  const recipes = seg === 'recipes';
+  food.classList.toggle('seg-recipes', recipes);
+  food.querySelectorAll('[data-food-seg]').forEach((b) => {
+    const on = b.dataset.foodSeg === (recipes ? 'recipes' : 'log');
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  if (recipes) loadRecipes();
+  if (food.classList.contains('active') && (location.pathname === '/' || location.pathname === '/index.html')) {
+    const slug = recipes ? '#/recipes' : '#/food';
+    if (location.hash !== slug) history.replaceState(null, '', slug);
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-food-seg]');
+  if (b) showFoodSeg(b.dataset.foodSeg);
+});
 
 function shiftLogDate(days) {
   const d = new Date(logDate() + 'T12:00:00');
@@ -2410,6 +2463,15 @@ function woToLbs(v) { return woUnit() === 'kg' ? Number(v) * P.LB_PER_KG : Numbe
 function woFocus() {
   return (P && P.goalFromSettings(settings)) || (settings.trainingFocus || [])[0] || 'hypertrophy';
 }
+function woSecondary() {
+  return (P && P.secondaryFromSettings(settings)) || null;
+}
+/** Which goal drives this exercise ("Main: Strength", "Accessory: Hypertrophy"), shown when a secondary goal is set. */
+function goalTag(ex) {
+  if (!woSecondary()) return null;
+  const r = P.rangeFor({ focus: woFocus(), secondary: woSecondary(), exercise: ex });
+  return r.driver && r.driver.label ? r.driver : null;
+}
 function trainingGoalGuidance() {
   return (P && P.guidanceFor(woFocus())) || null;
 }
@@ -2520,7 +2582,7 @@ function exInfoBtn(name, extra = {}) {
 }
 /** Goal rep range text for an exercise, or '' when no training goal is set. */
 function goalRangeText(ex) {
-  const r = P.rangeFor({ focus: woFocus(), repMin: ex.repMin, repMax: ex.repMax, exercise: ex });
+  const r = P.rangeFor({ focus: woFocus(), secondary: woSecondary(), repMin: ex.repMin, repMax: ex.repMax, exercise: ex });
   if (!r.goal) return '';
   return `${r.low}–${r.high} reps`;
 }
@@ -2529,7 +2591,7 @@ function goalRangeText(ex) {
 function makeEntry(info) {
   const repMin = Number(info.repMin) || null;
   const repMax = Number(info.repMax) || null;
-  const range = P.rangeFor({ focus: woFocus(), repMin, repMax, exercise: info });
+  const range = P.rangeFor({ focus: woFocus(), secondary: woSecondary(), repMin, repMax, exercise: info });
   const targetReps = Number(info.targetReps) || range.low;
   const targetSets = Number(info.targetSets) || range.defaultSets || 3;
   const cachedRest = Number(localStorage.getItem('fc-rest:' + restKey(info)));
@@ -2748,6 +2810,7 @@ function renderWorkoutExercises() {
           <div class="wx-name">${esc(ex.exerciseName)} ${exInfoBtn(ex.exerciseName, { equipment: ex.equipment, range: goalRangeText(ex), sm: true })}</div>
           ${(window.AboutYouUI ? window.AboutYouUI.badgeHtml(ex) : '')}
           <div class="wx-meta">
+            ${goalTag(ex) ? `<span class="wx-goal-tag wx-goal-${goalTag(ex).kind}" title="Which training goal sets this exercise's reps, sets, and rest">${esc(goalTag(ex).label)}</span>` : ''}
             ${goalRangeText(ex) ? `<span class="wx-range" title="Target reps for your training goal">${esc(goalRangeText(ex))}</span>` : ''}
             ${shownE1rm ? `<span class="wx-1rm">Est. 1RM <strong>${woDisp(shownE1rm)} ${u}</strong></span>` : '<span class="wx-1rm">Est. 1RM —</span>'}<button type="button" class="wx-1rm-help" data-1rm-guide aria-label="About 1RM and how to test it safely">${currentUser && currentUser.ageGroup === 'teen' ? 'How it’s estimated' : 'How to test'}</button>
             ${isPR ? '<span class="pr-badge">PR</span>' : ''}
@@ -2990,7 +3053,7 @@ function showWorkoutSummary({ name, durationMin, exercises }) {
     let running = e.bestE1rm || 0; let prSet = null;
     if (running > 0) logged.forEach((s) => { const v = P.isWorking(s) ? P.e1rm(s.weight, s.reps) : 0; if (Math.round(v) > Math.round(running)) { running = v; prSet = s; } });
     if (prSet) prs.push({ name: e.exerciseName, set: prSet, e1rm: running, prev: e.bestE1rm });
-    const sug = P.suggestNext(logged, { unit: woUnit(), focus: woFocus(), repMin: e.repMin, repMax: e.repMax, isLower: e.isLower, exercise: e });
+    const sug = P.suggestNext(logged, { unit: woUnit(), focus: woFocus(), secondary: woSecondary(), repMin: e.repMin, repMax: e.repMax, isLower: e.isLower, exercise: e });
     next.push({ name: e.exerciseName, sug });
   });
   const sheet = document.getElementById('wo-sheet');
@@ -3381,7 +3444,7 @@ function renderDayView() {
         <div class="dd-row" data-i="${i}">
           <span class="dd-handle" data-handle="${i}" aria-label="Drag to reorder ${esc(d.name)}" role="button" tabindex="0">⠿</span>
           ${exThumb({ ...d, exerciseName: d.name })}
-          <div class="dd-text"><strong>${esc(d.name)}</strong><small>${esc(setSummary(d))}</small>${d.repNote ? `<small class="dd-rep-note">${esc(d.repNote)}</small>` : ''}${(window.AboutYouUI ? window.AboutYouUI.badgeHtml(d) : '')}</div>
+          <div class="dd-text"><strong>${esc(d.name)}</strong><small>${esc(setSummary(d))}</small>${d.goalTag && woSecondary() ? `<small class="wx-goal-tag wx-goal-${esc(d.goalRole || 'main')}">${esc(d.goalTag)}</small>` : ''}${d.repNote ? `<small class="dd-rep-note">${esc(d.repNote)}</small>` : ''}${(window.AboutYouUI ? window.AboutYouUI.badgeHtml(d) : '')}</div>
           ${exInfoBtn(d.name, { equipment: d.equipment, range: d.repMin && d.repMax && trainingGoalGuidance() ? `${d.repMin}–${d.repMax} reps` : '' })}
           <button type="button" class="btn btn-ghost btn-sm" data-dd-swap="${i}">Swap</button>
         </div>`).join('')}

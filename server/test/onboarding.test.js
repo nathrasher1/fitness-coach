@@ -88,7 +88,7 @@ describe('onboarding route', () => {
   });
   test('client sheet has 4 steps and can be skipped', () => {
     const c = fs.readFileSync(path.join(__dirname, '../../client/onboarding.js'), 'utf8');
-    assert.match(c, /STEPS\s*=\s*\['goal',\s*'days',\s*'sport',\s*'weight'\]/);
+    assert.match(c, /STEPS\s*=\s*\['goal',\s*'days',\s*'training',\s*'sport',\s*'weight'\]/);
     assert.match(c, /data-ob-skip/);
     assert.match(c, /\/onboarding\/skip/);
   });
