@@ -2941,3 +2941,51 @@ small.wx-goal-tag { margin-top: 3px; align-self: flex-start; }
 .wk-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
 .wk-pill { background: var(--surface2); border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; }
 .coach-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ========== Data Import, Owner Analytics & Coach Tools ========== */
+.imp-help { margin: 8px 0 12px; font-size: 0.9rem; }
+.imp-help summary { cursor: pointer; font-weight: 600; color: var(--accent, #2e6b57); }
+.imp-help-list { margin: 8px 0 0 18px; padding: 0; display: grid; gap: 6px; }
+.imp-tabs { margin: 10px 0 12px; }
+.imp-map-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border, #e2e8f0); }
+.imp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.imp-stat { background: var(--surface-2, #f4f7f5); border-radius: 10px; padding: 10px; text-align: center; }
+.imp-stat strong { display: block; font-size: 1.2rem; }
+.imp-stat span { font-size: 0.78rem; color: var(--muted, #64748b); }
+.imp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+.imp-table th, .imp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border, #e2e8f0); }
+
+.an-banner { background: var(--surface-2, #f4f7f5); }
+.an-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; margin-top: 10px; }
+.an-kpi { background: var(--surface-2, #f4f7f5); border-radius: 10px; padding: 10px; text-align: center; }
+.an-kpi strong { display: block; font-size: 1.25rem; color: var(--accent, #2e6b57); }
+.an-kpi span { font-size: 0.76rem; color: var(--muted, #64748b); }
+.an-bars { display: grid; gap: 10px; margin-top: 8px; }
+.an-bar-meta { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; }
+.an-bar-track { height: 8px; background: var(--surface-2, #e9efec); border-radius: 999px; overflow: hidden; }
+.an-bar-fill { height: 100%; background: var(--accent, #2e6b57); border-radius: 999px; }
+.an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
+.an-subcard { background: var(--surface-2, #f4f7f5); border-radius: 10px; padding: 10px 12px; }
+.an-subcard h3 { margin: 0 0 6px; font-size: 0.9rem; }
+.an-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.85rem; }
+.an-list li { display: flex; justify-content: space-between; gap: 8px; }
+.an-cohort { padding: 8px 0; border-bottom: 1px solid var(--border, #e2e8f0); }
+.an-cohort:last-child { border-bottom: 0; }
+
+.coach-seg-tabs { margin-bottom: 12px; }
+.ct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ct-day-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.ct-day-pill { border: 1px solid var(--border, #cbd5e1); background: var(--surface, #fff); border-radius: 999px; padding: 5px 11px; font-size: 0.82rem; cursor: pointer; }
+.ct-day-pill.active { background: var(--accent, #2e6b57); color: #fff; border-color: var(--accent, #2e6b57); }
+.ct-day-box { background: var(--surface-2, #f4f7f5); border-radius: 12px; padding: 12px; }
+.ct-meal-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; background: var(--surface, #fff); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.ct-add-from { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.ct-custom-meal { margin-top: 10px; }
+.ct-custom-meal summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.ct-sched-list { display: grid; gap: 10px; }
+.ct-sched-day { background: var(--surface-2, #f4f7f5); border-radius: 10px; padding: 10px 12px; }
+.ct-sched-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ct-sched-chip { font-size: 0.78rem; background: var(--surface-2, #f4f7f5); border-radius: 6px; padding: 3px 8px; }
+.ct-sched-chip.rest { opacity: 0.65; }
+.ct-assigned-row { padding: 8px 0; border-bottom: 1px solid var(--border, #e2e8f0); }
+.ct-assigned-row:last-child { border-bottom: 0; }

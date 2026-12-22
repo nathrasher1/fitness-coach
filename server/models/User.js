@@ -37,6 +37,8 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin'],
     default: 'user'
   },
+  // Server-side flag for coaching tier features (no billing/payments attached yet).
+  coachingTier: { type: Boolean, default: false },
   sex: { type: String, enum: ['male', 'female', 'other', ''], default: '' },
   birthYear: { type: Number, min: 1920, max: 2020 },
   heightCm: { type: Number, min: 100, max: 250 },

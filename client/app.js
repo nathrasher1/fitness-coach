@@ -78,6 +78,8 @@ async function enterApp(user, opts = {}) {
   const setup = window.Onboarding ? await window.Onboarding.maybeStart({ justRegistered: !!opts.justRegistered }) : false;
   if (window.AboutYouUI) window.AboutYouUI.init({ justRegistered: !!opts.justRegistered && !setup });
   if (window.Coach) await window.Coach.load(); // shows "Coach" in People when someone shares with you
+  if (window.OwnerAnalytics) window.OwnerAnalytics.syncNav(user);
+  if (window.CoachTools) { window.CoachTools.syncAccess(); window.CoachTools.loadAssigned(); }
   if (window.FCNav) window.FCNav.afterEnter();
 }
 

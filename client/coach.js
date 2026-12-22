@@ -85,7 +85,7 @@
 
   async function load() {
     try { data = await api('/coach'); } catch (err) { data = { clients: [] }; if (err.status !== 404) toast(err.message); }
-    navBtn.hidden = !(data.clients && data.clients.length);
+    navBtn.hidden = !((data.clients && data.clients.length) || (typeof currentUser !== 'undefined' && currentUser && currentUser.coachingTier));
     if (window.FCNav) { const a = document.querySelector('#main-nav button[data-panel].active'); if (a) window.FCNav.sync(a.dataset.panel); }
     render();
     return data;
