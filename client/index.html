@@ -253,6 +253,7 @@
         </div>
       </div>
       <button type="button" data-panel="settings" data-group="settings"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg><span class="nav-label">Settings</span></button>
+      <button type="button" data-panel="analytics" hidden data-group="settings"><svg class="nav-ico" aria-hidden="true" focusable="false"><use href="#i-nutrition"/></svg><span class="nav-label">Analytics</span></button>
     </nav>
 
     <!-- Phone: bottom tab bar (groups) + a row of sections for the open group. -->
@@ -278,6 +279,7 @@
           <div id="starter-body"></div>
         </div>
         <div class="card week-card" id="week-card" hidden aria-live="polite"></div>
+        <div class="card assigned-plans-card" id="assigned-plans-card" hidden aria-live="polite"></div>
         <div class="card">
           <h2>Overview</h2>
           <div class="period-tabs" id="avg-period-tabs">
@@ -1077,11 +1079,22 @@
 
       <!-- COACH (read-only view of everyone who shares with you) -->
       <section id="coach" class="panel">
-        <div class="card">
+        <div class="seg-tabs coach-seg-tabs" id="coach-seg-tabs" role="tablist" hidden></div>
+        <div class="card" id="coach-intro-card">
           <div class="flex-between"><h2 style="margin:0">Coach view</h2><span class="hint" id="coach-count"></span></div>
           <p class="hint card-intro">Everyone who shares with you, read-only. Each card shows only what that person shares and lets others see. Tap a name for the full shared view.</p>
         </div>
         <div id="coach-list" class="coach-list" aria-live="polite"></div>
+        <div id="coach-tools-wrap" hidden></div>
+      </section>
+
+      <!-- OWNER ANALYTICS (hidden unless OWNER_USERNAMES matches signed-in user) -->
+      <section id="analytics" class="panel">
+        <div class="card">
+          <h2 style="margin:0">App analytics (owner only)</h2>
+          <p class="hint card-intro">Aggregate usage, demographics, and goal progress. Visible only to accounts listed in <code>OWNER_USERNAMES</code>.</p>
+        </div>
+        <div id="analytics-body" aria-live="polite"></div>
       </section>
 
       <section id="settings" class="panel">
@@ -1301,6 +1314,8 @@
           </details>
         </div>
 
+        <div class="card settings-card" id="data-import-card"></div>
+
         <div class="card settings-card" id="health-card" hidden>
           <h2>Connected health data</h2>
           <p class="hint card-intro">Read steps, active calories, distance and workouts from Health Connect (your watch or fitness apps sync there). Fitness Coach only reads. It never writes to Health Connect, and the data is used only for features in this app.</p>
@@ -1455,5 +1470,8 @@
   <script src="onboarding.js"></script>
   <script src="coach.js"></script>
   <script src="weeklyReport.js"></script>
+  <script src="imports.js"></script>
+  <script src="analytics.js"></script>
+  <script src="coachTools.js"></script>
 </body>
 </html>

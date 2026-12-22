@@ -79,6 +79,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/account', require('./routes/account'));
 // Everything below needs a date of birth + email on file and an unlocked account.
 app.use('/api', require('./middleware/account').accountGate);
+app.use('/api', require('./services/analytics').trackUsageMiddleware);
 app.use('/api/weights', weightRoutes);
 app.use('/api/calories', calorieRoutes);
 app.use('/api/goals', goalRoutes);
@@ -105,6 +106,9 @@ app.use('/api/readiness', require('./routes/readiness'));
 app.use('/api/onboarding', require('./routes/onboarding'));
 app.use('/api/coach', require('./routes/coach'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/imports', require('./routes/imports'));
+app.use('/api/analytics', require('./routes/analytics'));
+app.use('/api/coach-tools', require('./routes/coachTools'));
 
 // Unknown API paths are JSON 404s, not the HTML shell.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

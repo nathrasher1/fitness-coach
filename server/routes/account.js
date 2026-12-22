@@ -22,7 +22,7 @@ router.delete('/', deleteLimit, async (req, res) => {
     for (const name of mongoose.modelNames()) {
       if (name === 'User') continue;
       const M = mongoose.model(name);
-      const paths = ['user', 'owner', 'viewer', 'author', 'blocker', 'blocked', 'parent', 'teen', 'requestedBy'].filter((p) => M.schema.path(p));
+      const paths = ['user', 'owner', 'viewer', 'author', 'blocker', 'blocked', 'parent', 'teen', 'requestedBy', 'client'].filter((p) => M.schema.path(p));
       if (paths.length) await M.deleteMany({ $or: paths.map((p) => ({ [p]: uid })) });
     }
     await User.deleteOne({ _id: uid });

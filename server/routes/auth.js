@@ -14,6 +14,7 @@ const { rateLimit } = require('../services/social');
 const { sendMail } = require('../services/mailer');
 const { revokeUserSessions } = require('../services/sessions');
 const { APP_ORIGIN } = require('../middleware/cors');
+const { isOwnerUser, hasCoachingTier } = require('../services/access');
 
 const router = express.Router();
 const MIN_PASSWORD = 8;
@@ -54,6 +55,8 @@ function selfView(user, today) {
     username: user.username,
     displayName: user.displayName,
     role: user.role || 'user',
+    isOwner: isOwnerUser(user),
+    coachingTier: hasCoachingTier(user),
     email: user.email || '',
     dob: user.dob || '',
     sex: user.sex,
