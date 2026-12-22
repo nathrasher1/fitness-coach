@@ -56,7 +56,7 @@
       <div class="card">
         <div class="flex-between"><h3 style="margin:0">Users &amp; activity</h3><button type="button" class="btn btn-ghost-outline btn-sm" id="an-refresh">Refresh</button></div>
         <div class="an-kpis">
-          <div class="an-kpi"><strong>${h(u.total)}</strong><span>Total users</span></div>
+          <div class="an-kpi"><strong>${u.totalSuppressed ? "&lt; 3" : h(u.total)}</strong><span>Total users</span></div>
           <div class="an-kpi"><strong>${h(u.dau)}</strong><span>Active today</span></div>
           <div class="an-kpi"><strong>${h(u.wau)}</strong><span>Active (7d)</span></div>
           <div class="an-kpi"><strong>${h(u.mau)}</strong><span>Active (30d)</span></div>

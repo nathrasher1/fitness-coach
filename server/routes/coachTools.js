@@ -10,6 +10,9 @@ const TrainingPlan = require('../models/TrainingPlan');
 const { requireAuth } = require('../middleware/auth');
 const { hasCoachingTier } = require('../services/access');
 const { rateLimit } = require('../services/social');
+const F = require('../services/family');
+const { localToday } = require('../services/dates');
+const serverToday = () => localToday(null);
 const PDF = require('../services/pdfExport');
 
 const router = express.Router();
@@ -17,6 +20,7 @@ router.use(requireAuth);
 router.use(rateLimit({ name: 'coach-tools', windowMs: 60_000, max: 60 }));
 
 const OID_RE = /^[a-f0-9]{24}$/i;
+const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SLOTS = new Set(['breakfast', 'lunch', 'dinner', 'snack', 'other']);
 
 async function requireCoachingTier(req, res, next) {
@@ -34,6 +38,41 @@ async function requireCoachingTier(req, res, next) {
   }
 }
 
+// Coaches whose plans this client may currently see: they still share with that coach and the
+// age rules still allow the pair (a teen only with a linked parent). Revoking the share, or
+// unlinking a parent, removes access to the assigned plans.
+async function activeCoachIdsFor(clientId, today) {
+  const shares = await Share.find({ owner: clientId }).select('viewer').lean();
+  const out = new Set();
+  for (const s of shares) {
+    if (s.viewer && (await F.canConnect(clientId, s.viewer, today))) out.add(String(s.viewer));
+  }
+  return out;
+}
+
+// Teen rules for assigned meal plans: no calorie / macro numbers (the app never shows teens a
+// calorie target or deficit), and notes that read like cutting or calorie-target advice are hidden.
+const CUTTING_RE = /\b(cut|cuts|cutting|deficit|calor\w*|kcal|lose weight|weight loss|fat loss|lose fat|shred\w*|slim\w*|lean out)\b|\b\d{3,4}\s*(cal|calories|kcal)\b/i;
+
+function teenSafeText(t) {
+  const s = String(t || '');
+  return CUTTING_RE.test(s) ? '' : s;
+}
+
+function teenSafeMealPlan(plan) {
+  const p = { ...plan, teenSafe: true, notes: teenSafeText(plan.notes) };
+  p.days = (plan.days || []).map((d) => ({
+    ...d,
+    meals: (d.meals || []).map((m) => ({ ...m, calories: null, protein: null, carbs: null, fat: null, instructions: teenSafeText(m.instructions) }))
+  }));
+  return p;
+}
+
+async function clientIsTeen(clientId, today) {
+  if (!clientId) return false;
+  return (await F.groupOf(clientId, today)) === 'teen';
+}
+
 async function verifyClientAssignment(coachId, clientId) {
   if (!clientId) return null;
   if (!OID_RE.test(String(clientId))) {
@@ -42,12 +81,20 @@ async function verifyClientAssignment(coachId, clientId) {
     throw e;
   }
   const share = await Share.findOne({ owner: clientId, viewer: coachId }).select('_id').lean();
-  if (!share) {
+  const allowed = share && (await F.canConnect(clientId, coachId, serverToday()));
+  if (!share || !allowed) {
     const e = new Error('You can only assign plans to clients who share with you.');
     e.status = 403;
     throw e;
   }
   return clientId;
+}
+
+// Blank / missing numbers stay null ("not entered") instead of becoming 0.
+function optNum(v) {
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : null;
 }
 
 function cleanMealPlanBody(b) {
@@ -63,10 +110,10 @@ function cleanMealPlanBody(b) {
       recipe: OID_RE.test(String(m.recipe || '')) ? m.recipe : null,
       title: String(m.title || 'Meal').trim().slice(0, 120) || 'Meal',
       servings: Math.max(0.25, Math.min(50, Number(m.servings) || 1)),
-      calories: Math.max(0, Math.round(Number(m.calories) || 0)),
-      protein: Math.max(0, Math.round(Number(m.protein) || 0)),
-      carbs: Math.max(0, Math.round(Number(m.carbs) || 0)),
-      fat: Math.max(0, Math.round(Number(m.fat) || 0)),
+      calories: optNum(m.calories),
+      protein: optNum(m.protein),
+      carbs: optNum(m.carbs),
+      fat: optNum(m.fat),
       ingredients: (Array.isArray(m.ingredients) ? m.ingredients.slice(0, 40) : [])
         .map((i) => ({
           name: String(i.name || '').trim().slice(0, 120),
@@ -88,14 +135,11 @@ function cleanTrainingPlanBody(b) {
   const weeks = Math.max(1, Math.min(52, parseInt(b.weeks, 10) || 4));
   const notes = String(b.notes || '').trim().slice(0, 1000);
   const rawSched = Array.isArray(b.schedule) ? b.schedule.slice(0, 7) : [];
-  const schedule = rawSched.map((d, idx) => ({
-    dayOfWeek: Number.isInteger(d.dayOfWeek) && d.dayOfWeek >= 0 && d.dayOfWeek <= 6 ? d.dayOfWeek : idx,
-    label: String(d.label || '').trim().slice(0, 40),
-    restDay: !!d.restDay,
-    routine: OID_RE.test(String(d.routine || '')) ? d.routine : null,
-    workoutTitle: String(d.workoutTitle || '').trim().slice(0, 120),
-    focus: String(d.focus || '').trim().slice(0, 80),
-    exercises: (Array.isArray(d.exercises) ? d.exercises.slice(0, 30) : [])
+  const schedule = rawSched.map((d, idx) => {
+    const routine = OID_RE.test(String(d.routine || '')) ? d.routine : null;
+    const workoutTitle = String(d.workoutTitle || '').trim().slice(0, 120);
+    const focus = String(d.focus || '').trim().slice(0, 80);
+    const exercises = (Array.isArray(d.exercises) ? d.exercises.slice(0, 30) : [])
       .map((ex) => ({
         name: String(ex.name || '').trim().slice(0, 120),
         sets: Math.max(1, Math.min(20, parseInt(ex.sets, 10) || 3)),
@@ -104,20 +148,45 @@ function cleanTrainingPlanBody(b) {
         restSec: Math.max(0, Math.min(900, parseInt(ex.restSec, 10) || 90)),
         notes: String(ex.notes || '').trim().slice(0, 300)
       }))
-      .filter((ex) => ex.name)
-  }));
-  return { title, goal, weeks, notes, schedule };
+      .filter((ex) => ex.name);
+    // A day with nothing entered is a rest day, even if "Rest day" was left unchecked.
+    const empty = !routine && !workoutTitle && !focus && !exercises.length;
+    return {
+      dayOfWeek: Number.isInteger(d.dayOfWeek) && d.dayOfWeek >= 0 && d.dayOfWeek <= 6 ? d.dayOfWeek : idx,
+      label: String(d.label || '').trim().slice(0, 40),
+      restDay: !!d.restDay || empty,
+      routine,
+      workoutTitle: !!d.restDay ? '' : workoutTitle,
+      focus: !!d.restDay ? '' : focus,
+      exercises: !!d.restDay ? [] : exercises
+    };
+  });
+  // Always store a full Mon-Sun week so missing days show as rest too.
+  const byDow = new Map();
+  for (const day of schedule) if (!byDow.has(day.dayOfWeek)) byDow.set(day.dayOfWeek, day);
+  const fullWeek = [];
+  for (let i = 0; i < 7; i++) {
+    fullWeek.push(byDow.get(i) || { dayOfWeek: i, label: DAY_LABELS[i], restDay: true, routine: null, workoutTitle: '', focus: '', exercises: [] });
+  }
+  return { title, goal, weeks, notes, schedule: fullWeek };
 }
 
 // GET /api/coach-tools/assigned – plans assigned to the current user by a coach (read-only for clients).
 router.get('/assigned', async (req, res) => {
   try {
     const uid = req.session.userId;
-    const [mealPlans, trainingPlans] = await Promise.all([
+    const today = localToday(req);
+    const active = await activeCoachIdsFor(uid, today);
+    const coachOf = (p) => String((p.user && p.user._id) || p.user || '');
+    let [mealPlans, trainingPlans] = await Promise.all([
       MealPlan.find({ client: uid }).populate('user', 'username displayName').sort({ updatedAt: -1 }).lean(),
       TrainingPlan.find({ client: uid }).populate('user', 'username displayName').sort({ updatedAt: -1 }).lean()
     ]);
-    res.json({ mealPlans, trainingPlans });
+    mealPlans = mealPlans.filter((p) => active.has(coachOf(p)));
+    trainingPlans = trainingPlans.filter((p) => active.has(coachOf(p)));
+    const teen = await clientIsTeen(uid, today);
+    if (teen) mealPlans = mealPlans.map(teenSafeMealPlan);
+    res.json({ mealPlans, trainingPlans, teenSafe: teen });
   } catch (err) {
     res.status(500).json({ error: 'Failed to load assigned plans' });
   }
@@ -202,10 +271,15 @@ async function loadAccessibleMealPlan(req, res) {
   const isCoach = String(plan.user) === uid;
   const isClient = plan.client && String(plan.client) === uid;
   if (!isCoach && !isClient) { res.status(403).json({ error: 'Forbidden' }); return null; }
+  if (isClient && !isCoach) {
+    const active = await activeCoachIdsFor(uid, localToday(req));
+    if (!active.has(String(plan.user))) { res.status(403).json({ error: 'This plan is no longer shared with you.' }); return null; }
+  }
   if (isCoach) {
     const u = await User.findById(uid).select('username coachingTier');
     if (!hasCoachingTier(u)) { res.status(403).json({ error: 'Coaching tier required' }); return null; }
   }
+  plan._teenSafe = await clientIsTeen(plan.client, localToday(req));
   return plan;
 }
 
@@ -217,7 +291,7 @@ router.get('/meal-plans/:id/shopping-list.pdf', async (req, res) => {
   try {
     const plan = await loadAccessibleMealPlan(req, res);
     if (!plan) return;
-    const buf = PDF.buildShoppingListPdf(plan);
+    const buf = PDF.buildShoppingListPdf(plan._teenSafe ? { ...plan, notes: teenSafeText(plan.notes) } : plan);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="${safeSlug(plan.title)}-shopping-list.pdf"`,
@@ -234,7 +308,7 @@ router.get('/meal-plans/:id/recipe-cards.pdf', async (req, res) => {
   try {
     const plan = await loadAccessibleMealPlan(req, res);
     if (!plan) return;
-    const buf = PDF.buildRecipeCardsPdf(plan);
+    const buf = PDF.buildRecipeCardsPdf(plan._teenSafe ? teenSafeMealPlan(plan) : plan, { teenSafe: !!plan._teenSafe });
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="${safeSlug(plan.title)}-recipe-cards.pdf"`,

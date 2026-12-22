@@ -20,6 +20,72 @@
   let editingTraining = null; // draft object when editing/creating
   let activeMealDay = 0;
 
+  // Blank inputs mean "not entered" (null), not 0.
+  function optInput(id) {
+    const el = document.getElementById(id);
+    if (!el || String(el.value).trim() === '') return null;
+    const n = Number(el.value);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  }
+
+  function mealMacroSummary(m) {
+    const bits = [];
+    if (m.calories != null && m.calories > 0) bits.push(h(m.calories) + ' kcal');
+    if (m.protein != null && m.protein > 0) bits.push(h(m.protein) + 'g P');
+    const legacy = m.carbs === 0 && m.fat === 0 && !m.recipe;
+    if (m.carbs != null && !(legacy && m.carbs === 0)) bits.push(h(m.carbs) + 'g C');
+    if (m.fat != null && !(legacy && m.fat === 0)) bits.push(h(m.fat) + 'g F');
+    return bits.length ? ' · ' + bits.join(', ') : '';
+  }
+
+  // A day with nothing entered is a rest day (older saved plans stored restDay: false for empty days).
+  function isRestDay(d) {
+    if (!d) return true;
+    if (d.restDay) return true;
+    return !(d.workoutTitle || d.focus || d.routine || (d.exercises && d.exercises.length));
+  }
+
+  function scheduleChips(schedule) {
+    const byDow = new Map((schedule || []).map((d) => [d.dayOfWeek, d]));
+    return DAYS.map((label, i) => {
+      const d = byDow.get(i);
+      const rest = isRestDay(d);
+      return `<span class="ct-sched-chip${rest ? ' rest' : ''}"><strong>${h((d && d.label) || label)}</strong>: ${rest ? 'Rest' : h(d.workoutTitle || d.focus || 'Workout')}</span>`;
+    }).join('');
+  }
+
+  // PDFs are fetched with the session cookie and opened from a blob, so they also work in the
+  // iPhone home-screen app, where target="_blank" links can open outside the signed-in session.
+  async function openPdf(href) {
+    const standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    const win = standalone ? null : window.open('', '_blank');
+    try {
+      const r = await fetch(href, { credentials: 'same-origin' });
+      if (!r.ok) {
+        if (win) win.close();
+        let msg = 'Could not open the PDF';
+        try { const j = await r.json(); if (j && j.error) msg = j.error; } catch {}
+        if (typeof toast === 'function') toast(msg);
+        return;
+      }
+      const blob = await r.blob();
+      const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      if (win) win.location.href = url;
+      else window.location.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (err) {
+      if (win) win.close();
+      if (typeof toast === 'function') toast('Could not open the PDF');
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href*="/api/coach-tools/meal-plans/"][href$=".pdf"]');
+    if (!a) return;
+    e.preventDefault();
+    openPdf(a.getAttribute('href'));
+  });
+
   function isCoachingTier() {
     return typeof currentUser !== 'undefined' && currentUser && currentUser.coachingTier === true;
   }
@@ -161,7 +227,7 @@
           ${dayObj.meals.length ? dayObj.meals.map((m, mi) => `
             <div class="ct-meal-row">
               <div>
-                <strong>${h(m.title)}</strong> <span class="hint">(${h(m.slot)} · ${h(m.servings)} srv · ${h(m.calories)} kcal, ${h(m.protein)}g P)</span>
+                <strong>${h(m.title)}</strong> <span class="hint">(${h(m.slot)} · ${h(m.servings)} srv${mealMacroSummary(m)})</span>
                 <div class="hint">${(m.ingredients || []).map((i) => `${h(i.name)}${i.amount ? ' ' + h(i.amount) + (i.unit ? ' ' + h(i.unit) : '') : ''}`).join(', ') || 'No ingredients listed'}</div>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-mp-rm-meal="${mi}" aria-label="Remove meal">✕</button>
@@ -186,6 +252,8 @@
               <div class="form-row"><label>Slot</label><select id="cm-slot">${SLOTS.map((s) => `<option value="${s}">${s}</option>`).join('')}</select></div>
               <div class="form-row"><label>Calories</label><input type="number" id="cm-kcal" placeholder="550" min="0" /></div>
               <div class="form-row"><label>Protein (g)</label><input type="number" id="cm-pro" placeholder="45" min="0" /></div>
+              <div class="form-row"><label>Carbs (g) <span class="hint">(optional)</span></label><input type="number" id="cm-carb" placeholder="60" min="0" /></div>
+              <div class="form-row"><label>Fat (g) <span class="hint">(optional)</span></label><input type="number" id="cm-fat" placeholder="12" min="0" /></div>
             </div>
             <div class="form-row">
               <label>Ingredients (one per line: <code>name, amount, unit</code>)</label>
@@ -215,14 +283,14 @@
         </div>
       </div>
       ${trainingPlans.length ? trainingPlans.map((p) => {
-        const trainDays = (p.schedule || []).filter((d) => !d.restDay && (d.workoutTitle || (d.exercises && d.exercises.length))).length;
+        const trainDays = (p.schedule || []).filter((d) => !isRestDay(d)).length;
         const clientName = p.client ? (p.client.displayName || p.client.username) : 'Unassigned';
         return `<article class="card ct-plan-card">
           <h3 style="margin:0">${h(p.title)}</h3>
           <p class="hint" style="margin:4px 0 0">Client: <strong>${h(clientName)}</strong> · ${h(p.weeks)} weeks · ${trainDays} training days/wk${p.goal ? ' · Goal: ' + h(p.goal) : ''}</p>
           ${p.notes ? `<p class="hint" style="margin:6px 0 0">${h(p.notes)}</p>` : ''}
           <div class="ct-sched-mini">
-            ${(p.schedule || []).map((d) => `<span class="ct-sched-chip${d.restDay ? ' rest' : ''}"><strong>${h(d.label || DAYS[d.dayOfWeek])}</strong>: ${d.restDay ? 'Rest' : h(d.workoutTitle || d.focus || 'Workout')}</span>`).join('')}
+            ${scheduleChips(p.schedule)}
           </div>
           <div class="ct-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-tp-edit="${h(p._id)}">Edit</button>
@@ -385,16 +453,21 @@
       const slot = document.getElementById('mp-recipe-slot')?.value || 'lunch';
       const rec = sources.recipes.find((r) => String(r._id) === rid);
       if (!rec) return;
+      // Recipe totals cover the whole recipe; the plan stores one serving, and ingredient
+      // amounts are scaled to one serving so the shopping list isn't multiplied by the yield.
+      const yieldN = Math.max(0.25, Number(rec.servings) || 1);
+      const per = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) / yieldN));
+      const t = rec.totals || {};
       editingMeal.days[activeMealDay].meals.push({
         slot,
         recipe: rec._id,
         title: rec.name,
-        servings: rec.servings || 1,
-        calories: Math.round((rec.totals && rec.totals.calories) || 0),
-        protein: Math.round((rec.totals && rec.totals.protein) || 0),
-        carbs: Math.round((rec.totals && rec.totals.carbs) || 0),
-        fat: Math.round((rec.totals && rec.totals.fat) || 0),
-        ingredients: (rec.ingredients || []).map((i) => ({ name: i.foodName, amount: i.amount, unit: i.unit || 'g' })),
+        servings: 1,
+        calories: per(t.calories),
+        protein: per(t.protein),
+        carbs: per(t.carbs),
+        fat: per(t.fat),
+        ingredients: (rec.ingredients || []).map((i) => ({ name: i.foodName, amount: Math.round(((Number(i.amount) || 0) / yieldN) * 100) / 100, unit: i.unit || 'g' })),
         instructions: ''
       });
       render();
@@ -406,15 +479,17 @@
       const title = (document.getElementById('cm-title')?.value || '').trim();
       if (!title) { if (typeof toast === 'function') toast('Enter a meal name'); return; }
       const slot = document.getElementById('cm-slot')?.value || 'lunch';
-      const calories = Number(document.getElementById('cm-kcal')?.value) || 0;
-      const protein = Number(document.getElementById('cm-pro')?.value) || 0;
+      const calories = optInput('cm-kcal');
+      const protein = optInput('cm-pro');
+      const carbs = optInput('cm-carb');
+      const fat = optInput('cm-fat');
       const rawIngs = (document.getElementById('cm-ings')?.value || '').split('\n').map((l) => l.trim()).filter(Boolean);
       const ingredients = rawIngs.map((line) => {
         const parts = line.split(',').map((s) => s.trim());
         return { name: parts[0] || '', amount: parseFloat(parts[1]) || 1, unit: parts[2] || '' };
       }).filter((i) => i.name);
       const instructions = (document.getElementById('cm-inst')?.value || '').trim();
-      editingMeal.days[activeMealDay].meals.push({ slot, title, servings: 1, calories, protein, carbs: 0, fat: 0, ingredients, instructions });
+      editingMeal.days[activeMealDay].meals.push({ slot, title, servings: 1, calories, protein, carbs, fat, ingredients, instructions });
       render();
       return;
     }
@@ -462,13 +537,14 @@
       readTrainingInputs();
       if (!editingTraining.title.trim()) { if (typeof toast === 'function') toast('Plan title is required'); return; }
       try {
+        const schedule = editingTraining.schedule.map((d) => (isRestDay(d) ? { ...d, restDay: true } : d));
         const payload = {
+          schedule,
           title: editingTraining.title,
           goal: editingTraining.goal,
           weeks: editingTraining.weeks,
           notes: editingTraining.notes,
-          client: editingTraining.client || null,
-          schedule: editingTraining.schedule
+          client: editingTraining.client || null
         };
         if (editingTraining._id) await api(`/coach-tools/training-plans/${editingTraining._id}`, { method: 'PUT', body: JSON.stringify(payload) });
         else await api('/coach-tools/training-plans', { method: 'POST', body: JSON.stringify(payload) });
@@ -554,7 +630,7 @@
         ${tps.map((p) => `
           <div class="ct-assigned-row">
             <div><strong>Training plan: ${h(p.title)}</strong> <span class="hint">${h(p.weeks)} wks · by ${h((p.user && (p.user.displayName || p.user.username)) || 'Coach')}</span></div>
-            <div class="ct-sched-mini">${(p.schedule || []).map((d) => `<span class="ct-sched-chip${d.restDay ? ' rest' : ''}"><strong>${h(d.label || DAYS[d.dayOfWeek])}</strong>: ${d.restDay ? 'Rest' : h(d.workoutTitle || d.focus || 'Workout')}</span>`).join('')}</div>
+            <div class="ct-sched-mini">${scheduleChips(p.schedule)}</div>
           </div>
         `).join('')}
       `;

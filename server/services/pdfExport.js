@@ -208,6 +208,24 @@ function aggregateShoppingList(mealPlan) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// null/undefined/'' = never entered.
+function enteredNum(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
+function nutritionLine(c, { teenSafe = false } = {}) {
+  if (teenSafe) return '';
+  const parts = [];
+  if (c.calories != null && c.calories > 0) parts.push(c.calories + ' kcal');
+  if (c.protein != null && c.protein > 0) parts.push('Protein ' + c.protein + 'g');
+  const legacy = c.legacyZeroMacros;
+  if (c.carbs != null && !(legacy && c.carbs === 0)) parts.push('Carbs ' + c.carbs + 'g');
+  if (c.fat != null && !(legacy && c.fat === 0)) parts.push('Fat ' + c.fat + 'g');
+  return parts.length ? 'Per serving: ' + parts.join('  |  ') : '';
+}
+
 function extractRecipeCards(mealPlan) {
   const seen = new Map();
   const days = Array.isArray(mealPlan && mealPlan.days) ? mealPlan.days : [];
@@ -222,10 +240,13 @@ function extractRecipeCards(mealPlan) {
           title: meal.title,
           slot: meal.slot || 'meal',
           servings: meal.servings || 1,
-          calories: Math.round(meal.calories || 0),
-          protein: Math.round(meal.protein || 0),
-          carbs: Math.round(meal.carbs || 0),
-          fat: Math.round(meal.fat || 0),
+          calories: enteredNum(meal.calories),
+          protein: enteredNum(meal.protein),
+          carbs: enteredNum(meal.carbs),
+          fat: enteredNum(meal.fat),
+          // Older custom meals were saved with carbs/fat forced to 0 because the form had no
+          // fields for them. Treat that pair of zeros as "not entered".
+          legacyZeroMacros: meal.carbs === 0 && meal.fat === 0 && !meal.recipe,
           ingredients: (meal.ingredients || []).map((i) => ({
             name: i.name,
             formattedQty: formatQty(i.amount, i.unit)
@@ -242,7 +263,7 @@ function extractRecipeCards(mealPlan) {
   return [...seen.values()];
 }
 
-function buildShoppingListPdf(mealPlan) {
+function buildShoppingListPdf(mealPlan, opts = {}) {
   const pdf = new SimplePdf();
   const items = aggregateShoppingList(mealPlan);
   pdf.text('SHOPPING LIST', { size: 18, bold: true, color: '0.12 0.36 0.28' });
@@ -261,7 +282,8 @@ function buildShoppingListPdf(mealPlan) {
   return pdf.toBuffer();
 }
 
-function buildRecipeCardsPdf(mealPlan) {
+// opts.teenSafe: hide calorie/macro numbers (plans assigned to a teen account).
+function buildRecipeCardsPdf(mealPlan, opts = {}) {
   const pdf = new SimplePdf();
   const cards = extractRecipeCards(mealPlan);
   pdf.text('RECIPE CARDS', { size: 18, bold: true, color: '0.12 0.36 0.28' });
@@ -286,11 +308,9 @@ function buildRecipeCardsPdf(mealPlan) {
       `${String(c.slot).toUpperCase()}  |  Servings: ${c.servings}  |  Days: ${c.scheduledDays.join(', ')}`,
       { size: 9, color: '0.35 0.42 0.48' }
     );
-    if (c.calories || c.protein || c.carbs || c.fat) {
-      pdf.text(
-        `Per serving: ${c.calories} kcal  |  Protein ${c.protein}g  |  Carbs ${c.carbs}g  |  Fat ${c.fat}g`,
-        { size: 10, bold: true, color: '0.14 0.42 0.32' }
-      );
+    const line = nutritionLine(c, opts);
+    if (line) {
+      pdf.text(line, { size: 10, bold: true, color: '0.14 0.42 0.32' });
     }
     pdf.gap(4);
     pdf.text('Ingredients:', { size: 10, bold: true });
@@ -314,6 +334,7 @@ function buildRecipeCardsPdf(mealPlan) {
 
 module.exports = {
   aggregateShoppingList,
+  nutritionLine,
   extractRecipeCards,
   buildShoppingListPdf,
   buildRecipeCardsPdf,

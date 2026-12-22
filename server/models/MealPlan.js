@@ -11,10 +11,10 @@ const planMealSchema = new mongoose.Schema({
   recipe: { type: mongoose.Schema.Types.ObjectId, ref: 'Recipe', default: null },
   title: { type: String, required: true, trim: true, maxlength: 120 },
   servings: { type: Number, default: 1, min: 0.25, max: 50 },
-  calories: { type: Number, default: 0, min: 0 },
-  protein: { type: Number, default: 0, min: 0 },
-  carbs: { type: Number, default: 0, min: 0 },
-  fat: { type: Number, default: 0, min: 0 },
+  calories: { type: Number, default: null, min: 0 }, // null = not entered
+  protein: { type: Number, default: null, min: 0 }, // null = not entered
+  carbs: { type: Number, default: null, min: 0 }, // null = not entered
+  fat: { type: Number, default: null, min: 0 }, // null = not entered
   ingredients: [planIngredientSchema],
   instructions: { type: String, default: '', maxlength: 2000 }
 }, { _id: false });

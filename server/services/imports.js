@@ -4,9 +4,12 @@ const crypto = require('crypto');
 const Weight = require('../models/Weight');
 const BodyMetric = require('../models/BodyMetric');
 const HealthWorkout = require('../models/HealthWorkout');
+const AppleHealth = require('./appleHealthParser');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ROWS = 5000;
+// Apple Health entries kept per kind (weights, body metrics, workouts); the most recent are kept.
+const MAX_HEALTH_ROWS = 20000;
 const KG_TO_LB = 2.2046226218;
 const IN_TO_CM = 2.54;
 const MI_TO_M = 1609.344;
@@ -51,7 +54,8 @@ function parseCsv(text) {
   if (row.some((c) => c !== '')) rows.push(row);
   if (rows.length === 0) return { headers: [], rows: [] };
   const headers = rows[0];
-  const dataRows = rows.slice(1, MAX_ROWS + 1).map((r) => {
+  // Keep the most recent rows when a CSV is longer than the cap (exports list oldest first).
+  const dataRows = rows.slice(Math.max(1, rows.length - MAX_ROWS)).map((r) => {
     const obj = {};
     for (let i = 0; i < headers.length; i++) obj[headers[i]] = r[i] !== undefined ? r[i] : '';
     return obj;
@@ -138,88 +142,9 @@ function makeWorkoutExternalId(source, w) {
 }
 
 // Parse small Apple Health export.xml directly if submitted as text (large exports can be pre-parsed client-side).
+// Apple Health parsing lives in services/appleHealthParser (streaming, handles child elements).
 function parseAppleHealthXml(xmlText) {
-  const text = String(xmlText || '');
-  const weights = [];
-  const bodyMetrics = [];
-  const workouts = [];
-
-  const attr = (tag, name) => {
-    const m = tag.match(new RegExp(name + '="([^"]*)"'));
-    return m ? m[1] : '';
-  };
-
-  // Match <Record ... />
-  const recRe = /<Record\b[^>]*?\/>/g;
-  let m;
-  while ((m = recRe.exec(text)) !== null && (weights.length + bodyMetrics.length) < MAX_ROWS) {
-    const tag = m[0];
-    const type = attr(tag, 'type');
-    if (type === 'HKQuantityTypeIdentifierBodyMass') {
-      const date = normalizeDate(attr(tag, 'startDate') || attr(tag, 'creationDate'));
-      const val = parseNumber(attr(tag, 'value'));
-      const unit = attr(tag, 'unit').toLowerCase();
-      if (date && val != null && val > 0) {
-        const lbs = unit.includes('kg') ? val * KG_TO_LB : val;
-        if (lbs >= 30 && lbs <= 1000) {
-          weights.push({ date, weight: Math.round(lbs * 10) / 10, note: 'Imported from Apple Health' });
-        }
-      }
-    } else if (type === 'HKQuantityTypeIdentifierBodyFatPercentage') {
-      const date = normalizeDate(attr(tag, 'startDate') || attr(tag, 'creationDate'));
-      const val = parseNumber(attr(tag, 'value'));
-      if (date && val != null && val > 0) {
-        const pct = val <= 1 ? val * 100 : val;
-        if (pct >= 1 && pct <= 70) {
-          bodyMetrics.push({ date, bodyFatPct: Math.round(pct * 10) / 10, note: 'Imported from Apple Health' });
-        }
-      }
-    }
-  }
-
-  // Match <Workout ...>
-  const woRe = /<Workout\b[^>]*?>/g;
-  while ((m = woRe.exec(text)) !== null && workouts.length < MAX_ROWS) {
-    const tag = m[0];
-    const rawType = attr(tag, 'workoutActivityType').replace(/^HKWorkoutActivityType/, '') || 'Other';
-    const startStr = attr(tag, 'startDate');
-    const endStr = attr(tag, 'endDate') || startStr;
-    const date = normalizeDate(startStr);
-    const dur = parseNumber(attr(tag, 'duration'));
-    const kcal = parseNumber(attr(tag, 'totalEnergyBurned'));
-    const dist = parseNumber(attr(tag, 'totalDistance'));
-    const distUnit = attr(tag, 'totalDistanceUnit').toLowerCase();
-    const app = attr(tag, 'sourceName') || 'Apple Health';
-    if (!date) continue;
-    const start = new Date(startStr);
-    const end = new Date(endStr);
-    const validStart = !isNaN(start.getTime()) ? start : new Date(date + 'T12:00:00Z');
-    const validEnd = !isNaN(end.getTime()) && end >= validStart
-      ? end
-      : new Date(validStart.getTime() + (dur || 30) * 60_000);
-    let distanceM = null;
-    if (dist != null && dist > 0) {
-      if (distUnit.includes('mi')) distanceM = Math.round(dist * MI_TO_M);
-      else if (distUnit.includes('km')) distanceM = Math.round(dist * 1000);
-      else distanceM = Math.round(dist);
-    }
-    const name = rawType.replace(/([a-z])([A-Z])/g, '$1 $2');
-    const w = {
-      date,
-      start: validStart.toISOString(),
-      end: validEnd.toISOString(),
-      type: rawType.slice(0, 60),
-      name: name.slice(0, 80),
-      app: app.slice(0, 80),
-      durationMin: dur != null && dur >= 0 && dur <= 1440 ? Math.round(dur * 10) / 10 : null,
-      activeKcal: kcal != null && kcal >= 0 && kcal <= 20000 ? Math.round(kcal) : null,
-      distanceM
-    };
-    w.externalId = makeWorkoutExternalId('apple_health_xml', w);
-    workouts.push(w);
-  }
-
-  return { weights, bodyMetrics, workouts };
+  return AppleHealth.parseAppleHealthXml(xmlText);
 }
 
 function normalizePayload(body) {
@@ -239,21 +164,26 @@ function normalizePayload(body) {
       bodyMetrics.push(...parsed.bodyMetrics);
       workouts.push(...parsed.workouts);
     } else if (body.parsed && typeof body.parsed === 'object') {
-      // Pre-parsed rows from client-side Apple Health XML parser
-      for (const w of (Array.isArray(body.parsed.weights) ? body.parsed.weights : []).slice(0, MAX_ROWS)) {
-        const date = normalizeDate(w.date);
-        const val = parseNumber(w.weight);
+      // Pre-parsed rows from the client-side Apple Health parser: keep the most recent when over the cap.
+      const recent = (arr) => {
+        const list = Array.isArray(arr) ? arr : [];
+        if (list.length <= MAX_HEALTH_ROWS) return list;
+        return list.slice().sort((a, b) => String(a && a.date || '').localeCompare(String(b && b.date || ''))).slice(-MAX_HEALTH_ROWS);
+      };
+      for (const w of recent(body.parsed.weights)) {
+        const date = normalizeDate(w && w.date);
+        const val = parseNumber(w && w.weight);
         if (!date || val == null || val < 30 || val > 1000) { skippedInvalid++; continue; }
         weights.push({ date, weight: Math.round(val * 10) / 10, note: String(w.note || 'Imported from Apple Health').slice(0, 140) });
       }
-      for (const b of (Array.isArray(body.parsed.bodyMetrics) ? body.parsed.bodyMetrics : []).slice(0, MAX_ROWS)) {
-        const date = normalizeDate(b.date);
-        const bf = parseNumber(b.bodyFatPct);
+      for (const b of recent(body.parsed.bodyMetrics)) {
+        const date = normalizeDate(b && b.date);
+        const bf = parseNumber(b && b.bodyFatPct);
         if (!date || bf == null || bf < 1 || bf > 70) { skippedInvalid++; continue; }
         bodyMetrics.push({ date, bodyFatPct: Math.round(bf * 10) / 10, note: String(b.note || 'Imported from Apple Health').slice(0, 140) });
       }
-      for (const w of (Array.isArray(body.parsed.workouts) ? body.parsed.workouts : []).slice(0, MAX_ROWS)) {
-        const date = normalizeDate(w.date);
+      for (const w of recent(body.parsed.workouts)) {
+        const date = normalizeDate(w && w.date);
         if (!date) { skippedInvalid++; continue; }
         const dur = parseNumber(w.durationMin);
         const kcal = parseNumber(w.activeKcal);

@@ -76,15 +76,33 @@ function ageBucket(user, today) {
   return '45+';
 }
 
+// Small-group suppression with complementary suppression.
+// Every breakdown here partitions all users, and the overall total is shown, so when exactly one
+// bucket is suppressed its count could be recovered as total - sum(other buckets). In that case the
+// next-smallest visible bucket is suppressed too. If a single bucket holds everyone and is small,
+// nothing else can be hidden, so the overall user total is suppressed instead (see buildOverview).
 function suppressBuckets(countsMap, minSize = MIN_COHORT_SIZE) {
-  return Object.entries(countsMap)
+  const rows = Object.entries(countsMap)
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1])
-    .map(([label, count]) => (
-      count < minSize
-        ? { label, count: null, suppressed: true, display: `< ${minSize} (suppressed)` }
-        : { label, count, suppressed: false, display: String(count) }
-    ));
+    .map(([label, count]) => ({
+      label,
+      count,
+      suppressed: count < minSize
+    }));
+  const small = rows.filter((r) => r.suppressed);
+  if (small.length === 1) {
+    const visible = rows.filter((r) => !r.suppressed).sort((a, b) => a.count - b.count);
+    if (visible.length) {
+      visible[0].suppressed = true;
+      visible[0].complementary = true;
+    } else {
+      small[0].soleBucket = true;
+    }
+  }
+  return rows.map((r) => (r.suppressed
+    ? { label: r.label, count: null, suppressed: true, complementary: !!r.complementary, soleBucket: !!r.soleBucket, display: r.complementary ? 'Hidden to protect a small group' : `< ${minSize} (suppressed)` }
+    : { label: r.label, count: r.count, suppressed: false, display: String(r.count) }));
 }
 
 async function buildOverview(today) {
@@ -171,6 +189,14 @@ async function buildOverview(today) {
     expCounts[eKey] = (expCounts[eKey] || 0) + 1;
   }
 
+  const demographics = {
+    ageGroups: suppressBuckets(ageCounts),
+    sex: suppressBuckets(sexCounts),
+    primaryGoal: suppressBuckets(goalCounts),
+    experience: suppressBuckets(expCounts)
+  };
+  const hideTotal = Object.values(demographics).some((rows) => rows.some((r) => r.soleBucket));
+
   const features = [...featureStats.values()]
     .map((f) => ({ feature: f.feature, events: f.events, uniqueUsers: f.users.size }))
     .sort((a, b) => b.events - a.events);
@@ -248,7 +274,8 @@ async function buildOverview(today) {
       trackingNote: 'Feature usage tracking begins when this update is deployed. Account totals, demographics, and workout/food/goal metrics reflect existing database records.'
     },
     users: {
-      total: totalUsers,
+      total: hideTotal ? null : totalUsers,
+      totalSuppressed: hideTotal,
       new7d,
       new30d,
       dau: dauSet.size,
@@ -258,12 +285,7 @@ async function buildOverview(today) {
       teenCountSuppressed: teenCount > 0 && teenCount < MIN_COHORT_SIZE
     },
     features,
-    demographics: {
-      ageGroups: suppressBuckets(ageCounts),
-      sex: suppressBuckets(sexCounts),
-      primaryGoal: suppressBuckets(goalCounts),
-      experience: suppressBuckets(expCounts)
-    },
+    demographics,
     featuresByAge: featuresByCohort(userAgeBucket, ageCounts),
     featuresByGoal: featuresByCohort(userGoalBucket, goalCounts),
     goals: {
